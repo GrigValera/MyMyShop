@@ -273,7 +273,7 @@ const ProductsPage = () => {
                     item={{
                       product: { id: product.id, source: isApiMode ? 'api' : 'demo',
                         title: product.title, image: product.thumbnail || product.images?.[0] || '',
-                        category: product.category },
+                        category: product.category, stock: product.stock },
                       price: product.price,
                       originalPrice: product.price,
                       hasDiscount: false,

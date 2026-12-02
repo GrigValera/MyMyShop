@@ -54,7 +54,7 @@ export const quoteSchema = {
   },
 };
 
-export function calculateQuote(catalog, { items, postalCode }) {
+export function calculateQuote(catalog, { items, postalCode }, reserved = () => 0) {
   const quantities = new Map();
   for (const item of items) {
     const key = productKey(item);
@@ -65,8 +65,9 @@ export function calculateQuote(catalog, { items, postalCode }) {
   const unavailable = [];
   for (const [key, item] of quantities) {
     const product = catalog.products.get(key);
-    if (!product || item.quantity > product.stock) {
-      unavailable.push({ ...item, available: product?.stock ?? 0 });
+    const available = product ? Math.max(0, product.stock - reserved(item.source, item.id)) : 0;
+    if (item.quantity > available) {
+      unavailable.push({ ...item, available });
       continue;
     }
     lines.push({ ...item, title: product.title, unitMinor: product.unitMinor, totalMinor: product.unitMinor * item.quantity });

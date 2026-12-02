@@ -1,18 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSelector } from 'react-redux';
-import { Link, Navigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { checkoutService } from '../../features/checkout/api/checkoutService';
+import { clearCart, removeFromCart } from '../../features/cart/store/cartSlice';
 import styles from './CheckoutPage.module.css';
 
 export default function CheckoutPage() {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
   const headingRef = useRef(null);
+  const pending = useRef(false);
+  const submission = useRef(null);
+  const placed = useRef(false);
   const cartItems = useSelector((state) => state.cart.items);
+  const customer = useSelector((state) => state.auth.mode === 'customer');
   const preview = checkoutService.preview(cartItems);
   const [request, setRequest] = useState({ postalCode: '' });
   const [result, setResult] = useState(null);
   const [deliveryId, setDeliveryId] = useState('');
+  const [orderStatus, setOrderStatus] = useState('');
   const current = result?.items === cartItems && result?.request === request ? result.quote : null;
 
   useEffect(() => {
@@ -27,6 +35,9 @@ export default function CheckoutPage() {
   }, [cartItems, request]);
 
   useEffect(() => { headingRef.current?.focus(); }, []);
+  useEffect(() => () => {
+    if (placed.current) dispatch(clearCart());
+  }, [dispatch]);
 
   if (preview.items.length === 0) return <Navigate to="/cart" replace />;
 
@@ -44,6 +55,11 @@ export default function CheckoutPage() {
           <li key={`${item.source}:${item.id}`}>
             {cartItems.find(row => row.id === item.id && (row.source || 'demo') === item.source)?.title}
             {' — '}{t('checkout.stockCount', { count: item.available })}
+            {item.available === 0 && <button type="button" className={styles.inlineAction} onClick={() => {
+              for (const row of cartItems) {
+                if (row.id === item.id && (row.source || 'demo') === item.source) dispatch(removeFromCart(row));
+              }
+            }}>{t('cart.remove')}</button>}
           </li>
         ))}
       </ul>
@@ -56,6 +72,32 @@ export default function CheckoutPage() {
     const format = minor => money.format(minor / 100);
     const selected = current.delivery.find(method => method.id === deliveryId);
     const courierAvailable = current.delivery.some(method => method.type === 'courier');
+    async function placeOrder(event) {
+      event.preventDefault();
+      if (!selected || pending.current) return;
+      const input = Object.fromEntries(new FormData(event.currentTarget));
+      const options = {
+        ...input, deliveryId, expectedTotalMinor: selected.totalMinor,
+        ...(request.postalCode ? { postalCode: request.postalCode } : {}),
+      };
+      const key = JSON.stringify({ items: cartItems, options });
+      if (submission.current?.key !== key) submission.current = { key, id: crypto.randomUUID() };
+      pending.current = true;
+      setOrderStatus('pending');
+      try {
+        const response = await checkoutService.place(cartItems, { ...options, requestKey: submission.current.id });
+        if (response.order) {
+          placed.current = true;
+          navigate('/account/orders/' + response.order.id, { replace: true, state: { orderPlaced: true } });
+        } else {
+          setOrderStatus(response.error || 'unavailable');
+        }
+      } catch {
+        setOrderStatus('unavailable');
+      } finally {
+        pending.current = false;
+      }
+    }
 
     return <div className={`${styles.page} ${styles.livePage}`}>
       <h1 ref={headingRef} tabIndex={-1}>{t('checkout.liveTitle')}</h1>
@@ -111,7 +153,31 @@ export default function CheckoutPage() {
             <p className={styles.itemCount}><span>{t('nav.delivery')}</span><strong>{format(selected.priceMinor)}</strong></p>
             <p className={styles.subtotal}><span>{t('checkout.finalTotal')}</span><strong data-testid="quote-total">{format(selected.totalMinor)}</strong></p>
           </div>}
-          <p className={styles.priceNote}>{t(selected ? 'checkout.paymentPending' : 'checkout.totalAfterChoice')}</p>
+          <p className={styles.priceNote}>{!selected && t('checkout.totalAfterChoice')}{selected && !current.canPlaceOrder && t('checkout.paymentPending')}</p>
+          {selected && current.canPlaceOrder && !customer && <p className={styles.priceNote}>
+            <Link className={styles.returnLink} to="/login?next=/checkout">{t('checkout.signInToOrder')}</Link>
+          </p>}
+          {selected && current.canPlaceOrder && customer && <form onSubmit={placeOrder}>
+            <fieldset className={styles.methods} disabled={orderStatus === 'pending'}>
+              <legend>{t('checkout.paymentMethod')}</legend>
+              <label><input type="radio" name="payment" value="card_on_delivery" required />{t('checkout.cardOnDelivery')}</label>
+              <label><input type="radio" name="payment" value="cash_on_delivery" required />{t('checkout.cashOnDelivery')}</label>
+            </fieldset>
+            <label className={styles.nameField}>{t('checkout.recipient')}<input name="recipient" autoComplete="name" minLength={2} maxLength={80} required /></label>
+            <label className={styles.nameField}>{t('checkout.phone')}<input name="phone" type="tel" autoComplete="tel" minLength={10} maxLength={30} required /></label>
+            {selected.type === 'courier' && <label className={styles.nameField}>{t('checkout.address')}
+              <input name="address" autoComplete="street-address" minLength={8} maxLength={240} required />
+            </label>}
+            {orderStatus && orderStatus !== 'pending' && <div role="alert" className={styles.priceNote}>
+              <p>{t(`checkout.orderErrors.${['stock', 'price_changed', 'validation', 'unauthorized'].includes(orderStatus) ? orderStatus : 'unavailable'}`)}</p>
+              {['stock', 'price_changed'].includes(orderStatus) && <button type="button" className={styles.confirm} onClick={() => {
+                setDeliveryId('');
+                setOrderStatus('');
+                setRequest({ postalCode: request.postalCode });
+              }}>{t('checkout.refreshQuote')}</button>}
+            </div>}
+            <button type="submit" className={styles.confirm} disabled={orderStatus === 'pending'}>{t(orderStatus === 'pending' ? 'checkout.placing' : 'checkout.placeOrder')}</button>
+          </form>}
           <Link to="/cart" className={styles.returnLink}>{t('checkout.backToCart')}</Link>
         </section>
       </div>

@@ -1,6 +1,6 @@
 import { demoProducts } from '../products/data/demoProducts';
 
-const SALE_STORAGE_KEY = 'sale_session_shop03_snapshot_v1';
+const SALE_STORAGE_KEY = 'sale_session_shop03_snapshot_v2';
 const SALE_ITEMS_COUNT = 8;
 
 const discountOptions = [15, 20, 25, 30, 40, 50];
@@ -39,7 +39,7 @@ export const loadSaleItems = async () => {
   }
   
   try {
-    const allProducts = demoProducts;
+    const allProducts = demoProducts.filter(product => product.stock > 0);
     
     if (!allProducts.length) {
       return [];
@@ -62,6 +62,7 @@ export const loadSaleItems = async () => {
         images: product.images || [],
         category: normalizedCategory,
         rating: normalizedRating,
+        stock: product.stock,
         discountPercent: getRandomDiscount(),
         originalPrice: product.price,
         salePrice: +(product.price * (1 - getRandomDiscount() / 100)).toFixed(2),

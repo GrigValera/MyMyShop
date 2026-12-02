@@ -1,3 +1,4 @@
+import { useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLogout } from '../../../features/auth/model/useLogout';
@@ -11,6 +12,7 @@ const ProfileDrawer = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const signOut = useLogout(() => { onClose(); navigate('/'); });
   const profile = useAccountProfile();
+  const demo = useSelector(state => state.auth.mode === 'demo');
 
   if (!isOpen) return null;
 
@@ -27,8 +29,10 @@ const ProfileDrawer = ({ isOpen, onClose }) => {
             <AccountAvatar profile={profile} className={styles.avatar} />
             <div>
               <p className={styles.userName}>{profile.displayName}</p>
-              <p>{t('auth.demoNotice')}</p>
-              <p>{t('auth.demoRefresh')}</p>
+              {demo && <>
+                <p>{t('auth.demoNotice')}</p>
+                <p>{t('auth.demoRefresh')}</p>
+              </>}
             </div>
           </div>
           <div className={styles.menu}>

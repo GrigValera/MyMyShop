@@ -44,4 +44,5 @@
 .deliveryOption span { display: grid; gap: .2em; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .deliveryOption small { color: var(--text-secondary); }
 .deliveryOption:has(input:checked) { border-color: var(--color-primary); }
+.inlineAction { margin-inline-start: var(--spacing-2); padding: var(--spacing-2); background: none; border: 0; color: var(--text-primary); text-decoration: underline; cursor: pointer; }
 @media (max-width: 780px) { .liveGrid { grid-template-columns: minmax(0, 1fr); } }

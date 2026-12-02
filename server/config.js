@@ -57,5 +57,6 @@ export function loadConfig(env = process.env) {
     appEnv, host, port: Number(rawPort), logLevel, enableTestActor,
     databasePath: path.resolve(databasePath), publicOrigin, enableDemoSignIn, enableCustomerSignIn,
     checkoutCatalogPath: env.CHECKOUT_CATALOG_PATH,
+    enableCustomerOrders: env.ENABLE_CUSTOMER_ORDERS === 'true',
   });
 }

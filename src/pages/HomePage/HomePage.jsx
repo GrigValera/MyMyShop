@@ -80,7 +80,7 @@ const HomePage = () => {
                   <CartProductControl
                     item={{
                       product: { id: product.id, source: 'demo', title: product.title,
-                        image: product.thumbnail || product.images?.[0] || '', category: product.category },
+                        image: product.thumbnail || product.images?.[0] || '', category: product.category, stock: product.stock },
                       price: product.salePrice,
                       originalPrice: product.originalPrice,
                       hasDiscount: true,

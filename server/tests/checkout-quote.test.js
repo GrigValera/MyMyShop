@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { buildApp } from '../app.js';
 import { temporaryDatabase, testConfig } from './helpers.js';
@@ -19,11 +20,13 @@ function storefront(t, configured = true) {
       { id: 'courier', type: 'courier', label: 'Courier', postalPrefixes: ['101'], priceMinor: 25000, daysMin: 1, daysMax: 2 },
     ],
   }));
-  const app = buildApp({ db, config: { ...testConfig, checkoutCatalogPath: configured ? checkoutCatalogPath : undefined }, logger: false });
+  const app = buildApp({ db, config: { ...testConfig, enableCustomerSignIn: true, enableCustomerOrders: true,
+    checkoutCatalogPath: configured ? checkoutCatalogPath : undefined }, logger: false });
   t.after(() => app.close());
-  return (payload, origin = testConfig.publicOrigin) => app.inject({
+  const quote = (payload, origin = testConfig.publicOrigin) => app.inject({
     method: 'POST', url: '/api/v1/checkout/quote', headers: { origin }, payload,
   });
+  return Object.assign(quote, { app });
 }
 
 const product = (id, quantity = 1, source = 'demo') => ({ id, quantity, source });
@@ -58,4 +61,43 @@ test('a quoted line cannot exceed stock across duplicate entries or match an unr
 test('checkout is unavailable without merchant configuration', async t => {
   const quote = storefront(t, false);
   assert.equal((await quote({ items: [product(1)] })).statusCode, 503);
+});
+
+test('an order reserves stock once and is visible only to the account that placed it', async t => {
+  const quote = storefront(t);
+  const { app } = quote;
+  const origin = testConfig.publicOrigin;
+  async function customer(email) {
+    const response = await app.inject({
+      method: 'POST', url: '/api/v1/customers', headers: { origin },
+      payload: { email, displayName: 'Customer', password: 'Selected password 42' },
+    });
+    assert.equal(response.statusCode, 201);
+    return response.headers['set-cookie'].split(';')[0];
+  }
+  const buyer = await customer('owner@example.test');
+  const other = await customer('other@example.test');
+  const items = [product(1, 2)];
+  const payload = { items, deliveryId: 'courier', postalCode: '101000', address: 'Example Street 12',
+    recipient: 'Customer', phone: '+70000000000', payment: 'card_on_delivery',
+    expectedTotalMinor: 63000, requestKey: randomUUID() };
+  const place = (data, cookie) => app.inject({ method: 'POST', url: '/api/v1/orders',
+    headers: { origin, ...(cookie ? { cookie } : {}) }, payload: data });
+  assert.equal((await place(payload)).statusCode, 401);
+  assert.equal((await place({ ...payload, expectedTotalMinor: 1 }, buyer)).json().code, 'price_changed');
+  assert.equal((await place({ ...payload, postalCode: '630000' }, buyer)).statusCode, 400);
+  const created = await place(payload, buyer);
+  assert.equal(created.statusCode, 201);
+  const order = created.json();
+  assert.equal(order.paymentSnapshot.status, 'due_on_delivery');
+  assert.equal(order.totals.totalMinor, 63000);
+  assert.deepEqual(order.deliverySnapshot.addressLines, ['101000', 'Example Street 12']);
+  const retry = await place(payload, buyer);
+  assert.equal(retry.statusCode, 200);
+  assert.equal(retry.json().id, order.id);
+  assert.equal((await quote({ items })).json().unavailable[0].available, 1);
+  const list = cookie => app.inject({ method: 'GET', url: '/api/v1/orders', headers: { cookie } });
+  assert.equal((await list(buyer)).json().orders.length, 1);
+  assert.deepEqual((await list(other)).json().orders, []);
+  assert.equal((await app.inject({ url: '/api/v1/orders/' + order.id, headers: { cookie: other } })).statusCode, 404);
 });

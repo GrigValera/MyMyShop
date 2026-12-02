@@ -8,4 +8,5 @@ export const formatOrderMoney = (minor, currency, language) => new Intl.NumberFo
 
 export const countOrderItems = (order) => order.items.reduce((sum, item) => sum + item.quantity, 0);
 
-export const orderSnapshotLabel = (value, language) => value[language === 'en' ? 'en' : 'ru'];
+export const orderSnapshotLabel = (value, language) => typeof value === 'string'
+  ? value : value?.[language === 'en' ? 'en' : 'ru'];

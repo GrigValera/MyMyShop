@@ -10,6 +10,7 @@ import { createSessionService } from './auth/sessionService.js';
 import { createDemoIdentityVerifier } from './auth/demoIdentityVerifier.js';
 import { createCustomerIdentity } from './auth/customerIdentity.js';
 import { calculateQuote, loadCheckoutCatalog, quoteSchema } from './checkout/quote.js';
+import { createOrderRepository, orderSchema } from './checkout/orders.js';
 
 const errorMessages = {
   validation: 'Invalid request',
@@ -21,6 +22,7 @@ const errorMessages = {
   forbidden: 'Operation is not available',
   invalid_credentials: 'Invalid credentials',
   rate_limit: 'Please try again later',
+  price_changed: 'Cart total changed',
 };
 
 const credentialProperties = {
@@ -46,6 +48,8 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
   const verifyDemoIdentity = createDemoIdentityVerifier(db);
   const customerIdentity = createCustomerIdentity(db);
   const checkoutCatalog = loadCheckoutCatalog(config.checkoutCatalogPath);
+  const orders = createOrderRepository(db, checkoutCatalog);
+  const ordersEnabled = Boolean(config.enableCustomerOrders && checkoutCatalog);
   const demoEnabled = config.enableDemoSignIn && ['development', 'test', 'demo'].includes(config.appEnv);
   const customerEnabled = config.enableCustomerSignIn === true;
   const capabilities = { demoSignIn: config.enableDemoSignIn, ...(customerEnabled ? { customerSignIn: true } : {}) };
@@ -123,8 +127,34 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     reply.header('Cache-Control', 'no-store');
     if (!requireOrigin(request, reply)) return reply;
     if (!checkoutCatalog) return sendError(reply, 503, 'dependency_unavailable', request.id);
-    const quote = calculateQuote(checkoutCatalog, request.body);
-    return quote.unavailable ? reply.code(409).send(quote) : quote;
+    const quote = calculateQuote(checkoutCatalog, request.body, orders.reserved);
+    return quote.unavailable ? reply.code(409).send(quote) : { ...quote, canPlaceOrder: ordersEnabled };
+  });
+  function requireCustomer(request, reply) {
+    reply.header('Cache-Control', 'no-store');
+    const row = sessionFromRequest(request);
+    if (row?.kind === 'customer') return row.actor_id;
+    sendError(reply, 401, 'unauthorized', request.id);
+    return null;
+  }
+  app.get('/api/v1/orders', (request, reply) => {
+    const actorId = requireCustomer(request, reply);
+    return actorId ? { orders: orders.list(actorId) } : reply;
+  });
+  app.get('/api/v1/orders/:id', (request, reply) => {
+    const actorId = requireCustomer(request, reply);
+    if (!actorId) return reply;
+    return orders.find(actorId, request.params.id) ?? sendError(reply, 404, 'not_found', request.id);
+  });
+  app.post('/api/v1/orders', { schema: { body: orderSchema } }, (request, reply) => {
+    if (!requireOrigin(request, reply)) return reply;
+    const actorId = requireCustomer(request, reply);
+    if (!actorId) return reply;
+    if (!ordersEnabled) return sendError(reply, 503, 'dependency_unavailable', request.id);
+    const result = orders.place(actorId, request.body);
+    if (result.code === 'stock') return reply.code(409).send({ code: 'stock', unavailable: result.unavailable });
+    if (result.code) return sendError(reply, result.code === 'validation' ? 400 : 409, result.code, request.id);
+    return reply.code(result.replay ? 200 : 201).send(result.order);
   });
   app.get('/api/v1/ready', (request, reply) => {
     try {

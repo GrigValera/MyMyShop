@@ -12,6 +12,8 @@ const CartProductControl = ({ item, size = 'sm', variant = 'card', className = '
   const dispatch = useDispatch();
   const store = useStore();
   const quantity = useSelector(state => selectCartProductQuantity(state, item));
+  const stock = item.product.stock;
+  const atStockLimit = Number.isSafeInteger(stock) && quantity >= stock;
   const [announcement, setAnnouncement] = useState('');
   const timeout = useRef(null);
   const pendingFocus = useRef(null);
@@ -36,6 +38,7 @@ const CartProductControl = ({ item, size = 'sm', variant = 'card', className = '
   const increase = (event) => {
     event.preventDefault();
     event.stopPropagation();
+    if (Number.isSafeInteger(stock) && selectCartProductQuantity(store.getState(), item) >= stock) return;
     pendingFocus.current = 'plus';
     dispatch(addToCart(item));
     announce('cartFeedback.addedStatus', selectCartProductQuantity(store.getState(), item));
@@ -52,8 +55,8 @@ const CartProductControl = ({ item, size = 'sm', variant = 'card', className = '
 
   return <div className={`${styles.action} ${styles[variant]} ${containerClassName}`}>
     {quantity === 0 ? (
-      <Button ref={addRef} variant="primary" size={size} onClick={increase} className={className}>
-        {t('product.addToCart')}
+      <Button ref={addRef} variant="primary" size={size} onClick={increase} className={className} disabled={atStockLimit}>
+        {t(atStockLimit ? 'product.outOfStock' : 'product.addToCart')}
       </Button>
     ) : (
       <div className={styles.inCart} role="group" aria-label={t('cart.quantityFor', { title: item.product.title })}>
@@ -64,7 +67,7 @@ const CartProductControl = ({ item, size = 'sm', variant = 'card', className = '
             <QuantityStepIcon direction="decrease" />
           </button>
           <span className={styles.value}>{quantity}</span>
-          <button ref={plusRef} type="button" className={styles.stepButton} onClick={increase}
+          <button ref={plusRef} type="button" className={styles.stepButton} onClick={increase} disabled={atStockLimit}
             aria-label={t('cart.increaseQuantity', { title: item.product.title })}>
             <QuantityStepIcon direction="increase" />
           </button>

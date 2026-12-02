@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './AuthField.module.css';
 
-export default function AuthField({ name, label, type = 'text', autoComplete, error, inputRef }) {
+export default function AuthField({ name, label, type = 'text', autoComplete, error, hintId, inputRef }) {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   const isPassword = type === 'password';
@@ -12,7 +12,7 @@ export default function AuthField({ name, label, type = 'text', autoComplete, er
     <div className={styles.inputWrap}>
       <input id={name} name={name} ref={inputRef} type={isPassword && visible ? 'text' : type}
         autoComplete={autoComplete} aria-invalid={Boolean(error)}
-        aria-describedby={error ? errorId : undefined} autoCapitalize="none" spellCheck={false}
+        aria-describedby={error ? errorId : hintId} autoCapitalize="none" spellCheck={false}
         className={`${styles.input} ${isPassword ? styles.passwordInput : ''} ${error ? styles.invalid : ''}`} />
       {isPassword && <button type="button" className={styles.visibility} aria-label={t(visible ? 'auth.hidePassword' : 'auth.showPassword')}
         aria-controls={name} aria-pressed={visible} onClick={() => setVisible(!visible)}>{t(visible ? 'auth.hide' : 'auth.show')}</button>}

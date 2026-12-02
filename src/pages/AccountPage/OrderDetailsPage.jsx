@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { orderService } from '../../features/orders/api/orderService';
@@ -9,6 +9,7 @@ import styles from './OrdersPage.module.css';
 
 export default function OrderDetailsPage() {
   const { orderId } = useParams();
+  const { state } = useLocation();
   const customer = useSelector((state) => state.auth.mode === 'customer');
   const { t, i18n } = useTranslation();
   const [result, setResult] = useState({ status: 'loading' });
@@ -35,9 +36,10 @@ export default function OrderDetailsPage() {
   const order = result.data;
   const money = (minor) => formatOrderMoney(minor, order.currency, i18n.language);
   return <div className={styles.page}>
+    {state?.orderPlaced && <p role="status" className={styles.state}>{t('orders.orderPlaced')}</p>}
     <Link className={styles.backToOrders} to="/account/orders">← {t('orders.backToOrders')}</Link>
     <header className={styles.pageHeader}>
-      <p className={styles.demoLabel}>{t('orders.demoLabel')}</p>
+      {!customer && <p className={styles.demoLabel}>{t('orders.demoLabel')}</p>}
       <h1>{t('orders.orderNumber', { number: order.displayNumber })}</h1>
       <div className={styles.detailMeta}>
         <time dateTime={order.placedAt}>{formatOrderDate(order.placedAt, i18n.language)}</time>
@@ -61,6 +63,7 @@ export default function OrderDetailsPage() {
       <h2 id="order-total-title">{t('orders.summaryTitle')}</h2>
       <dl className={styles.totals}>
         <div><dt>{t('orders.subtotal')}</dt><dd>{money(order.totals.subtotalMinor)}</dd></div>
+        {customer && <div><dt>{t('nav.delivery')}</dt><dd>{money(order.totals.deliveryMinor)}</dd></div>}
         <div className={styles.grandTotal}><dt>{t('orders.total')}</dt><dd>{money(order.totals.totalMinor)}</dd></div>
       </dl>
     </section>
@@ -74,6 +77,7 @@ export default function OrderDetailsPage() {
       {order.paymentSnapshot && <section className={styles.section} aria-labelledby="order-payment-title">
         <h2 id="order-payment-title">{t('orders.paymentTitle')}</h2>
         <p>{orderSnapshotLabel(order.paymentSnapshot.methodLabel, i18n.language)}</p>
+        {order.paymentSnapshot.status === 'due_on_delivery' && <p>{t('orders.dueOnDelivery')}</p>}
       </section>}
     </div>}
   </div>;

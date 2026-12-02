@@ -179,3 +179,11 @@
     right: -10px;
   }
 }
+
+.supportLink {
+  align-self: flex-start;
+  padding: var(--spacing-2) 0;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}

@@ -83,6 +83,17 @@
     "viewCart": "View Cart"
   },
   "checkout": {
+    "signInToOrder": "Sign in to place your order",
+    "paymentMethod": "Payment method",
+    "cardOnDelivery": "Card on delivery",
+    "cashOnDelivery": "Cash on delivery",
+    "recipient": "Recipient",
+    "phone": "Phone number",
+    "address": "Street, building and apartment",
+    "placeOrder": "Confirm order",
+    "placing": "Confirming your order…",
+    "refreshQuote": "Update quote",
+    "orderErrors": {"stock": "Stock has changed. Update the quote.", "price_changed": "The total changed. Update the quote.", "validation": "Check your contact and address details.", "unauthorized": "Your session ended. Sign in again.", "unavailable": "We could not confirm your order. Try again."},
     "liveTitle": "Checkout",
     "quoteLoading": "Checking prices and stock…",
     "stockTitle": "Update your cart",
@@ -109,6 +120,7 @@
     "backToCart": "Back to cart"
   },
   "product": {
+    "outOfStock": "Out of stock",
     "addToCart": "Add to Cart",
     "inCart": "In Cart",
     "price": "Price",
@@ -221,16 +233,10 @@
     "back": "Back"
   },
   "chatBot": {
-  "title": "Chat Bot",
   "tooltip": "Ask a question",
-  "greeting": "Hello! How can I help you today?",
-  "placeholder": "Type your message...",
-  "send": "Send",
-  "responseOrder": "You can check your order status in your profile.",
-  "responseDelivery": "Delivery usually takes 3-5 business days.",
-  "responseReturn": "You can return items within 14 days of purchase.",
-  "responsePayment": "We accept credit cards, PayPal, and cash on delivery.",
-  "responseDefault": "Thank you for your message! Our support team will contact you soon."
+  "title": "Shopping help",
+  "contactIntro": "Email the seller with questions about products, orders and delivery.",
+  "writeSupport": "Open seller contacts"
 },
 "account": {
   "title": "My Account",
@@ -292,6 +298,8 @@
   "demoNotice": "The name persists across reloads. The photo lasts only in this tab. Order history is sample data, not this account's purchases."
 },
 "orders": {
+    "orderPlaced": "Order received",
+    "dueOnDelivery": "Payment due on delivery",
   "demoLabel": "Sample order history",
   "loading": "Loading orders…",
   "unavailableTitle": "Orders unavailable",
