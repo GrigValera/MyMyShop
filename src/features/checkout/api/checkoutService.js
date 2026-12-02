@@ -1,6 +1,8 @@
 import { demoCheckoutAdapter } from './demoCheckoutAdapter';
 
-const itemIds = items => items.map(({ id, source, quantity }) => ({ id, source: source || 'demo', quantity }));
+const itemIds = items => items.map(({ id, source, quantity, hasDiscount }) => ({
+  id, source: source || 'demo', quantity, ...(hasDiscount && { pricing: 'sale' }),
+}));
 
 export const checkoutService = {
   preview(items) {

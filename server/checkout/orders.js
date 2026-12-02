@@ -65,7 +65,7 @@ export function createOrderRepository(db, catalog, onlineEnabled) {
       id, displayNumber: id.slice(0, 8).toUpperCase(), placedAt,
       status: payload.payment === 'online' ? 'awaiting_payment' : 'processing', currency: quote.currency,
       items: quote.lines.map(line => ({
-        productId: `${line.source}:${line.id}`, titleSnapshot: line.title, quantity: line.quantity,
+        productId: `${line.source}:${line.id}`, titleSnapshot: line.title, quantity: line.quantity, lineKey: line.lineKey,
         unitPriceMinor: line.unitMinor, lineTotalMinor: line.totalMinor,
       })),
       totals: { subtotalMinor: quote.subtotalMinor, deliveryMinor: delivery.priceMinor, totalMinor: delivery.totalMinor },
@@ -77,7 +77,7 @@ export function createOrderRepository(db, catalog, onlineEnabled) {
       paymentSnapshot: { methodLabel: payments[payload.payment], status: payload.payment === 'online' ? 'sandbox_pending' : 'due_on_delivery' },
     };
     insert.run(id, actorId, requestKey, JSON.stringify(payload), placedAt, JSON.stringify(order));
-    for (const line of quote.lines) reserve.run(id, line.source, line.id, line.quantity);
+    for (const line of quote.quantities) reserve.run(id, line.source, line.id, line.quantity);
     return { order };
   });
   const pay = db.transaction((actorId, id, outcome) => {

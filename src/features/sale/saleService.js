@@ -1,14 +1,7 @@
 import { demoProducts } from '../products/data/demoProducts';
 
-const SALE_STORAGE_KEY = 'sale_session_shop03_snapshot_v2';
+const SALE_STORAGE_KEY = 'sale_session_shop03_snapshot_v3';
 const SALE_ITEMS_COUNT = 8;
-
-const discountOptions = [15, 20, 25, 30, 40, 50];
-
-const getRandomDiscount = () => {
-  const randomIndex = Math.floor(Math.random() * discountOptions.length);
-  return discountOptions[randomIndex];
-};
 
 const normalizeRating = (rating) => {
   if (typeof rating === 'number') return rating;
@@ -39,7 +32,7 @@ export const loadSaleItems = async () => {
   }
   
   try {
-    const allProducts = demoProducts.filter(product => product.stock > 0);
+    const allProducts = demoProducts.filter(product => product.stock > 0 && product.discountPercent > 0);
     
     if (!allProducts.length) {
       return [];
@@ -63,9 +56,9 @@ export const loadSaleItems = async () => {
         category: normalizedCategory,
         rating: normalizedRating,
         stock: product.stock,
-        discountPercent: getRandomDiscount(),
+        discountPercent: product.discountPercent,
         originalPrice: product.price,
-        salePrice: +(product.price * (1 - getRandomDiscount() / 100)).toFixed(2),
+        salePrice: Math.round(product.price * (100 - product.discountPercent)) / 100,
       };
     });
     

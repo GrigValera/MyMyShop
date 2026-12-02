@@ -47,7 +47,7 @@ export default function OrdersPage() {
           </div>
           <div className={styles.orderBody}>
             <div className={styles.thumbnails} aria-hidden="true">
-              {order.items.slice(0, 2).map((item) => <ProductImage key={item.productId} src={item.imageSnapshot} alt="" width={72} height={72} />)}
+              {order.items.slice(0, 2).map((item) => <ProductImage key={item.lineKey || item.productId} src={item.imageSnapshot} alt="" width={72} height={72} />)}
             </div>
             <div className={styles.summary}>
               <p>{order.items.map((item) => item.titleSnapshot).join(' · ')}</p>

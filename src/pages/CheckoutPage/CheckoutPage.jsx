@@ -183,7 +183,7 @@ export default function CheckoutPage() {
         <section className={`${styles.summary} ${styles.orderSummary}`} aria-labelledby="live-summary">
           <h2 id="live-summary">{t('checkout.summaryTitle')}</h2>
           <ul>
-            {current.lines.map(item => <li key={`${item.source}:${item.id}`}>
+            {current.lines.map(item => <li key={item.lineKey}>
               <div className={styles.itemInfo}>
                 <span>{item.title}</span>
                 <span className={styles.itemQuantity}>{t('checkout.quantity', { count: item.quantity })} · {format(item.unitMinor)}</span>

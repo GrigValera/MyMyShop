@@ -16,7 +16,8 @@ export function loadCheckoutCatalog(path) {
   for (const product of catalog.products) {
     if (!product || !['demo', 'api'].includes(product.source) ||
         !Number.isSafeInteger(product.id) || product.id < 1 || !text(product.title, 200) ||
-        !money(product.unitMinor) || !Number.isSafeInteger(product.stock) || product.stock < 0 ||
+        !money(product.unitMinor) || (product.saleMinor !== undefined && (!money(product.saleMinor) || product.saleMinor > product.unitMinor)) ||
+        !Number.isSafeInteger(product.stock) || product.stock < 0 ||
         products.has(productKey(product))) throw new Error('Invalid checkout product');
     products.set(productKey(product), product);
   }
@@ -52,6 +53,7 @@ export const quoteSchema = {
           source: { enum: ['demo', 'api'] },
           id: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
           quantity: { type: 'integer', minimum: 1, maximum: 999 },
+          pricing: { enum: ['sale'] },
         },
       },
     },
@@ -60,9 +62,12 @@ export const quoteSchema = {
 
 export function calculateQuote(catalog, { items, postalCode, city }, reserved = () => 0) {
   const quantities = new Map();
+  const pricedQuantities = new Map();
   for (const item of items) {
     const key = productKey(item);
     quantities.set(key, { id: item.id, source: item.source, quantity: (quantities.get(key)?.quantity ?? 0) + item.quantity });
+    const priceKey = item.pricing === 'sale' ? key + ':sale' : key;
+    pricedQuantities.set(priceKey, { ...item, quantity: (pricedQuantities.get(priceKey)?.quantity ?? 0) + item.quantity });
   }
 
   const lines = [];
@@ -74,9 +79,13 @@ export function calculateQuote(catalog, { items, postalCode, city }, reserved = 
       unavailable.push({ ...item, available });
       continue;
     }
-    lines.push({ ...item, title: product.title, unitMinor: product.unitMinor, totalMinor: product.unitMinor * item.quantity });
   }
   if (unavailable.length) return { unavailable };
+  for (const [lineKey, item] of pricedQuantities) {
+    const product = catalog.products.get(productKey(item));
+    const unitMinor = item.pricing === 'sale' ? product.saleMinor ?? product.unitMinor : product.unitMinor;
+    lines.push({ ...item, lineKey, title: product.title, unitMinor, totalMinor: unitMinor * item.quantity });
+  }
 
   const subtotalMinor = lines.reduce((sum, line) => sum + line.totalMinor, 0);
   const cities = [...new Set(catalog.delivery.flatMap(method => method.cities ?? []))];
@@ -88,5 +97,5 @@ export function calculateQuote(catalog, { items, postalCode, city }, reserved = 
     .map(({ id, type, label, address, priceMinor, daysMin, daysMax }) => ({
       id, type, label, address, priceMinor, daysMin, daysMax, totalMinor: subtotalMinor + priceMinor,
     }));
-  return { currency: catalog.currency, lines, subtotalMinor, delivery, cities };
+  return { currency: catalog.currency, lines, subtotalMinor, delivery, cities, quantities: [...quantities.values()] };
 }

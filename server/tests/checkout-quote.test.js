@@ -12,7 +12,7 @@ function storefront(t, configured = true) {
   writeFileSync(checkoutCatalogPath, JSON.stringify({
     currency: 'RUB',
     products: [
-      { source: 'demo', id: 1, title: 'First item', unitMinor: 19000, stock: 3 },
+      { source: 'demo', id: 1, title: 'First item', unitMinor: 19000, saleMinor: 15000, stock: 3 },
       { source: 'demo', id: 2, title: 'Second item', unitMinor: 29900, stock: 1 },
     ],
     delivery: [
@@ -49,6 +49,10 @@ test('checkout ignores client prices and quotes only pickup or couriers serving 
   assert.equal((await quote({ items: [{ ...product(1), price: 0.01 }] })).statusCode, 400);
   assert.equal((await quote({ items, postalCode: '101' })).statusCode, 400);
   assert.equal((await quote({ items }, 'https://other.example')).statusCode, 403);
+  const mixed = (await quote({ items: [product(1), { ...product(1), pricing: 'sale' }] })).json();
+  assert.deepEqual(mixed.lines.map(line => line.unitMinor), [19000, 15000]);
+  assert.equal(mixed.subtotalMinor, 34000);
+  assert.equal((await quote({ items: [product(1, 2), { ...product(1, 2), pricing: 'sale' }] })).statusCode, 409);
 });
 
 test('online checkout persists decline, settles once on retry and releases stock on cancellation', async t => {
