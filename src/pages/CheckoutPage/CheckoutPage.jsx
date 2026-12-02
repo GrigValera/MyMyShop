@@ -88,7 +88,9 @@ export default function CheckoutPage() {
         const response = await checkoutService.place(cartItems, { ...options, requestKey: submission.current.id });
         if (response.order) {
           placed.current = true;
-          navigate('/account/orders/' + response.order.id, { replace: true, state: { orderPlaced: true } });
+          const orderPath = '/account/orders/' + response.order.id;
+          navigate(response.order.status === 'awaiting_payment' ? orderPath + '/payment' : orderPath,
+            { replace: true, state: { orderPlaced: response.order.status !== 'awaiting_payment' } });
         } else {
           setOrderStatus(response.error || 'unavailable');
         }
@@ -155,6 +157,7 @@ export default function CheckoutPage() {
           {selected && current.canPlaceOrder && customer && <form onSubmit={placeOrder}>
             <fieldset className={styles.methods} disabled={orderStatus === 'pending'}>
               <legend>{t('checkout.paymentMethod')}</legend>
+              {current.canPayOnline && <label><input type="radio" name="payment" value="online" required />{t('checkout.onlineCard')}</label>}
               <label><input type="radio" name="payment" value="card_on_delivery" required />{t('checkout.cardOnDelivery')}</label>
               <label><input type="radio" name="payment" value="cash_on_delivery" required />{t('checkout.cashOnDelivery')}</label>
             </fieldset>

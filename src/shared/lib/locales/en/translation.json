@@ -83,6 +83,7 @@
     "viewCart": "View Cart"
   },
   "checkout": {
+    "onlineCard": "Online by card",
     "city": "Delivery city",
     "chooseCity": "Choose a city",
     "cityUnavailable": "No delivery options are available for {{city}}.",
@@ -297,6 +298,8 @@
   "demoNotice": "The name persists across reloads. The photo lasts only in this tab. Order history is sample data, not this account's purchases."
 },
 "orders": {
+    "paymentStatus": {"sandbox_pending": "Awaiting payment", "sandbox_declined": "Payment declined", "sandbox_paid": "Test payment confirmed", "payment_cancelled": "Payment cancelled", "payment_expired": "Payment expired"},
+    "onlinePayment": {"title": "Order payment", "testNote": "This test payment requires no card details and makes no charge.", "pay": "Confirm test payment", "testDecline": "Try a decline", "cancel": "Cancel order", "back": "Back to order", "resume": "Resume payment", "declined": "Payment declined. You can retry or cancel the order.", "unavailable": "The action could not be completed. Check your order status."},
     "orderPlaced": "Order received",
     "dueOnDelivery": "Payment due on delivery",
   "demoLabel": "Sample order history",
@@ -322,6 +325,7 @@
   "deliveryMethod": "Delivery method",
   "paymentTitle": "Payment method",
   "status": {
+    "awaiting_payment": "Awaiting payment",
     "processing": "Processing",
     "delivered": "Delivered",
     "cancelled": "Cancelled"

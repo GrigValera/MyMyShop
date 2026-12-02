@@ -20,7 +20,7 @@ function storefront(t, configured = true) {
       { id: 'courier', type: 'courier', label: 'Courier', postalPrefixes: ['101'], cities: ['Москва'], priceMinor: 25000, daysMin: 1, daysMax: 2 },
     ],
   }));
-  const app = buildApp({ db, config: { ...testConfig, enableCustomerSignIn: true, enableCustomerOrders: true,
+  const app = buildApp({ db, config: { ...testConfig, enableCustomerSignIn: true, enableCustomerOrders: true, enableSandboxPayment: true,
     checkoutCatalogPath: configured ? checkoutCatalogPath : undefined }, logger: false });
   t.after(() => app.close());
   const quote = (payload, origin = testConfig.publicOrigin) => app.inject({
@@ -48,6 +48,36 @@ test('checkout ignores client prices and quotes only pickup or couriers serving 
   assert.equal((await quote({ items: [{ ...product(1), price: 0.01 }] })).statusCode, 400);
   assert.equal((await quote({ items, postalCode: '101' })).statusCode, 400);
   assert.equal((await quote({ items }, 'https://other.example')).statusCode, 403);
+});
+
+test('online checkout persists decline, settles once on retry and releases stock on cancellation', async t => {
+  const { app } = storefront(t);
+  const origin = testConfig.publicOrigin;
+  const account = await app.inject({
+    method: 'POST', url: '/api/v1/customers', headers: { origin },
+    payload: { email: 'online@example.test', displayName: 'Online customer', password: 'Selected password 42' },
+  });
+  const headers = { origin, cookie: account.headers['set-cookie'].split(';')[0] };
+  const place = id => app.inject({ method: 'POST', url: '/api/v1/orders', headers, payload: {
+    items: [product(id)], deliveryId: 'counter', recipient: 'Online customer', phone: '+70000000000',
+    payment: 'online', expectedTotalMinor: id === 1 ? 19000 : 29900, requestKey: randomUUID(),
+  } });
+  const pay = (id, outcome, requestHeaders = headers) => app.inject({
+    method: 'POST', url: '/api/v1/orders/' + id + '/payment', headers: requestHeaders, payload: { outcome },
+  });
+  const order = (await place(1)).json();
+  assert.equal(order.status, 'awaiting_payment');
+  assert.equal((await pay(order.id, 'success', { origin })).statusCode, 401);
+  assert.equal((await pay(order.id, 'decline')).json().paymentSnapshot.status, 'sandbox_declined');
+  const paid = (await pay(order.id, 'success')).json();
+  assert.equal(paid.status, 'processing');
+  assert.equal(paid.paymentSnapshot.status, 'sandbox_paid');
+  assert.equal((await pay(order.id, 'success')).json().paymentSnapshot.reference, paid.paymentSnapshot.reference);
+  const pending = (await place(2)).json();
+  assert.equal((await place(2)).statusCode, 409);
+  assert.equal((await pay(pending.id, 'cancel')).json().status, 'cancelled');
+  assert.equal((await pay(pending.id, 'success')).statusCode, 409);
+  assert.equal((await place(2)).statusCode, 201);
 });
 
 test('a quoted line cannot exceed stock across duplicate entries or match an unrelated catalog by ID', async t => {

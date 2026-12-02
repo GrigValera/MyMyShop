@@ -4,6 +4,7 @@ import { calculateQuote, quoteSchema } from './quote.js';
 const payments = {
   card_on_delivery: { ru: 'Картой при получении', en: 'Card on delivery' },
   cash_on_delivery: { ru: 'Наличными при получении', en: 'Cash on delivery' },
+  online: { ru: 'Онлайн картой', en: 'Online by card' },
 };
 
 export const orderSchema = {
@@ -21,19 +22,31 @@ export const orderSchema = {
   },
 };
 
-export function createOrderRepository(db, catalog) {
-  const reservedQuantity = db.prepare('SELECT coalesce(sum(quantity), 0) AS count FROM ordered_stock WHERE source = ? AND product_id = ?');
-  const reserved = (source, id) => reservedQuantity.get(source, id).count;
+const paymentWindow = 30 * 60 * 1000;
+const expirationCutoff = () => new Date(Date.now() - paymentWindow).toISOString();
+const expired = order => order.status === 'awaiting_payment' && order.placedAt <= expirationCutoff();
+const present = order => expired(order) ? { ...order, status: 'cancelled', paymentSnapshot: { ...order.paymentSnapshot, status: 'payment_expired' } } : order;
+
+export function createOrderRepository(db, catalog, onlineEnabled) {
+  const reservedQuantity = db.prepare(`
+    SELECT coalesce(sum(stock.quantity), 0) AS count FROM ordered_stock stock
+    JOIN customer_orders orders ON orders.id = stock.order_id
+    WHERE stock.source = ? AND stock.product_id = ?
+      AND json_extract(orders.details, '$.status') <> 'cancelled'
+      AND (json_extract(orders.details, '$.status') <> 'awaiting_payment' OR orders.placed_at > ?)`);
+  const reserved = (source, id) => reservedQuantity.get(source, id, expirationCutoff()).count;
   const list = db.prepare('SELECT details FROM customer_orders WHERE actor_id = ? ORDER BY placed_at DESC, id DESC');
   const find = db.prepare('SELECT details FROM customer_orders WHERE actor_id = ? AND id = ?');
   const prior = db.prepare('SELECT request_payload, details FROM customer_orders WHERE actor_id = ? AND request_key = ?');
   const insert = db.prepare('INSERT INTO customer_orders VALUES (?, ?, ?, ?, ?, ?)');
   const reserve = db.prepare('INSERT INTO ordered_stock VALUES (?, ?, ?, ?)');
+  const update = db.prepare('UPDATE customer_orders SET details = ? WHERE actor_id = ? AND id = ?');
   const place = db.transaction((actorId, input) => {
     const { requestKey, ...payload } = input;
     const previous = prior.get(actorId, requestKey);
     if (previous) return previous.request_payload === JSON.stringify(payload)
-      ? { order: JSON.parse(previous.details), replay: true } : { code: 'conflict' };
+      ? { order: present(JSON.parse(previous.details)), replay: true } : { code: 'conflict' };
+    if (payload.payment === 'online' && !onlineEnabled) return { code: 'validation' };
 
     const quote = calculateQuote(catalog, payload, reserved);
     if (quote.unavailable) return { code: 'stock', unavailable: quote.unavailable };
@@ -45,7 +58,8 @@ export function createOrderRepository(db, catalog) {
     const id = randomUUID();
     const placedAt = new Date().toISOString();
     const order = {
-      id, displayNumber: id.slice(0, 8).toUpperCase(), placedAt, status: 'processing', currency: quote.currency,
+      id, displayNumber: id.slice(0, 8).toUpperCase(), placedAt,
+      status: payload.payment === 'online' ? 'awaiting_payment' : 'processing', currency: quote.currency,
       items: quote.lines.map(line => ({
         productId: `${line.source}:${line.id}`, titleSnapshot: line.title, quantity: line.quantity,
         unitPriceMinor: line.unitMinor, lineTotalMinor: line.totalMinor,
@@ -56,16 +70,40 @@ export function createOrderRepository(db, catalog) {
         addressLines: delivery.type === 'pickup' ? [delivery.address] : [payload.city ?? payload.postalCode, payload.address.trim()],
         daysMin: delivery.daysMin, daysMax: delivery.daysMax,
       },
-      paymentSnapshot: { methodLabel: payments[payload.payment], status: 'due_on_delivery' },
+      paymentSnapshot: { methodLabel: payments[payload.payment], status: payload.payment === 'online' ? 'sandbox_pending' : 'due_on_delivery' },
     };
     insert.run(id, actorId, requestKey, JSON.stringify(payload), placedAt, JSON.stringify(order));
     for (const line of quote.lines) reserve.run(id, line.source, line.id, line.quantity);
     return { order };
   });
+  const pay = db.transaction((actorId, id, outcome) => {
+    const row = find.get(actorId, id);
+    if (!row) return { code: 'not_found' };
+    const order = present(JSON.parse(row.details));
+    if (order.paymentSnapshot.status === 'sandbox_paid' && outcome === 'success') return { order };
+    if (order.status !== 'awaiting_payment') return { code: 'conflict' };
+    if (outcome === 'success') {
+      order.status = 'processing';
+      order.paymentSnapshot.status = 'sandbox_paid';
+      order.paymentSnapshot.paidAt = new Date().toISOString();
+      order.paymentSnapshot.reference = randomUUID();
+    } else if (outcome === 'cancel') {
+      order.status = 'cancelled';
+      order.paymentSnapshot.status = 'payment_cancelled';
+    } else {
+      order.paymentSnapshot.status = 'sandbox_declined';
+    }
+    update.run(JSON.stringify(order), actorId, id);
+    return { order };
+  });
   return {
     reserved,
     place: (actorId, input) => place.immediate(actorId, input),
-    list: actorId => list.all(actorId).map(row => JSON.parse(row.details)),
-    find: (actorId, id) => JSON.parse(find.get(actorId, id)?.details ?? 'null'),
+    pay: (actorId, id, outcome) => pay.immediate(actorId, id, outcome),
+    list: actorId => list.all(actorId).map(row => present(JSON.parse(row.details))),
+    find: (actorId, id) => {
+      const row = find.get(actorId, id);
+      return row ? present(JSON.parse(row.details)) : null;
+    },
   };
 }

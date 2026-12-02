@@ -48,7 +48,8 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
   const verifyDemoIdentity = createDemoIdentityVerifier(db);
   const customerIdentity = createCustomerIdentity(db);
   const checkoutCatalog = loadCheckoutCatalog(config.checkoutCatalogPath);
-  const orders = createOrderRepository(db, checkoutCatalog);
+  const onlineEnabled = config.enableSandboxPayment === true && config.appEnv !== 'production';
+  const orders = createOrderRepository(db, checkoutCatalog, onlineEnabled);
   const ordersEnabled = Boolean(config.enableCustomerOrders && checkoutCatalog);
   const demoEnabled = config.enableDemoSignIn && ['development', 'test', 'demo'].includes(config.appEnv);
   const customerEnabled = config.enableCustomerSignIn === true;
@@ -128,7 +129,7 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     if (!requireOrigin(request, reply)) return reply;
     if (!checkoutCatalog) return sendError(reply, 503, 'dependency_unavailable', request.id);
     const quote = calculateQuote(checkoutCatalog, request.body, orders.reserved);
-    return quote.unavailable ? reply.code(409).send(quote) : { ...quote, canPlaceOrder: ordersEnabled };
+    return quote.unavailable ? reply.code(409).send(quote) : { ...quote, canPlaceOrder: ordersEnabled, canPayOnline: onlineEnabled };
   });
   function requireCustomer(request, reply) {
     reply.header('Cache-Control', 'no-store');
@@ -145,6 +146,18 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     const actorId = requireCustomer(request, reply);
     if (!actorId) return reply;
     return orders.find(actorId, request.params.id) ?? sendError(reply, 404, 'not_found', request.id);
+  });
+  app.post('/api/v1/orders/:id/payment', { schema: { body: {
+    type: 'object', required: ['outcome'], additionalProperties: false,
+    properties: { outcome: { enum: ['success', 'decline', 'cancel'] } },
+  } } }, (request, reply) => {
+    if (!requireOrigin(request, reply)) return reply;
+    const actorId = requireCustomer(request, reply);
+    if (!actorId) return reply;
+    if (!onlineEnabled) return sendError(reply, 403, 'forbidden', request.id);
+    const result = orders.pay(actorId, request.params.id, request.body.outcome);
+    if (result.code) return sendError(reply, result.code === 'not_found' ? 404 : 409, result.code, request.id);
+    return result.order;
   });
   app.post('/api/v1/orders', { schema: { body: orderSchema } }, (request, reply) => {
     if (!requireOrigin(request, reply)) return reply;

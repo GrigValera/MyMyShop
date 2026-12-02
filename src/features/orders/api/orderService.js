@@ -9,6 +9,13 @@ async function customerRequest(path) {
 }
 
 export const orderService = {
+  async testPayment(id, outcome) {
+    const response = await fetch('/api/v1/orders/' + encodeURIComponent(id) + '/payment', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ outcome }),
+    });
+    if (!response.ok) throw new Error('Payment unavailable');
+    return response.json();
+  },
   async listOrders(customer) {
     try { return { status: 'success', data: customer ? (await customerRequest('')).orders : await adapter.listOrders() }; }
     catch { return { status: 'error', error: 'unavailable' }; }

@@ -58,5 +58,6 @@ export function loadConfig(env = process.env) {
     databasePath: path.resolve(databasePath), publicOrigin, enableDemoSignIn, enableCustomerSignIn,
     checkoutCatalogPath: env.CHECKOUT_CATALOG_PATH,
     enableCustomerOrders: env.ENABLE_CUSTOMER_ORDERS === 'true',
+    enableSandboxPayment: env.ENABLE_SANDBOX_PAYMENT === 'true',
   });
 }

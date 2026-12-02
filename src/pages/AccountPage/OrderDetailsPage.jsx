@@ -78,6 +78,8 @@ export default function OrderDetailsPage() {
         <h2 id="order-payment-title">{t('orders.paymentTitle')}</h2>
         <p>{orderSnapshotLabel(order.paymentSnapshot.methodLabel, i18n.language)}</p>
         {order.paymentSnapshot.status === 'due_on_delivery' && <p>{t('orders.dueOnDelivery')}</p>}
+        {customer && order.paymentSnapshot.status !== 'due_on_delivery' && <p>{t(`orders.paymentStatus.${order.paymentSnapshot.status}`)}</p>}
+        {customer && order.status === 'awaiting_payment' && <Link to={`/account/orders/${order.id}/payment`}>{t('orders.onlinePayment.resume')}</Link>}
       </section>}
     </div>}
   </div>;
