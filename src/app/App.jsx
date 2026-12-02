@@ -24,6 +24,9 @@ const ProductsPage = lazy(() => import('../pages/ProductsPage/ProductsPage'));
 const ProductDetailsPage = lazy(() => import('../pages/ProductDetailsPage/ProductDetailsPage'));
 const CartPage = lazy(() => import('../pages/CartPage/CartPage'));
 const CheckoutPage = lazy(() => import('../pages/CheckoutPage/CheckoutPage'));
+const PortfolioCheckout = lazy(() => import('../pages/CheckoutPage/PortfolioStore').then(module => ({ default: module.PortfolioCheckout })));
+const PortfolioAccount = lazy(() => import('../pages/CheckoutPage/PortfolioStore').then(module => ({ default: module.PortfolioAccount })));
+const portfolio = import.meta.env.VITE_PORTFOLIO === '1';
 const AboutPage = lazy(() => import('../pages/AboutPage/AboutPage'));
 const DeliveryPage = lazy(() => import('../pages/DeliveryPage/DeliveryPage'));
 const ContactPage = lazy(() => import('../pages/ContactPage/ContactPage'));
@@ -73,6 +76,7 @@ function App() {
   const dispatch = useDispatch();
 
   useEffect(() => {
+    if (portfolio) return undefined;
     dispatch(restoreAuth());
     const restoreInvalidSession = () => dispatch(restoreAuth());
     window.addEventListener('mymyshop:session-invalid', restoreInvalidSession);
@@ -82,9 +86,9 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<MainLayout />}>
-        <Route path="login" element={<LoginPage />} />
-        <Route path="register" element={<RegisterPage />} />
-        <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="login" element={portfolio ? <Navigate to="/account" replace /> : <LoginPage />} />
+        <Route path="register" element={portfolio ? <Navigate to="/account" replace /> : <RegisterPage />} />
+        <Route path="forgot-password" element={portfolio ? <Navigate to="/account" replace /> : <ForgotPasswordPage />} />
         <Route index element={<HomePage />} />
         <Route 
           path="products" 
@@ -110,7 +114,7 @@ function App() {
             </LazyPage>
           } 
         />
-        <Route path="checkout" element={<LazyPage><CheckoutPage /></LazyPage>} />
+        <Route path="checkout" element={<LazyPage>{portfolio ? <PortfolioCheckout /> : <CheckoutPage />}</LazyPage>} />
         <Route 
           path="about" 
           element={
@@ -135,7 +139,7 @@ function App() {
             </LazyPage>
           } 
         />
-        <Route element={<RequireSession />}>
+        {portfolio ? <Route path="account/*" element={<LazyPage><PortfolioAccount /></LazyPage>} /> : <Route element={<RequireSession />}>
           <Route path="account" element={<AccountLayout />}>
             <Route index element={<AccountPage />} />
             <Route path="profile" element={<ProfileEditor />} />
@@ -145,7 +149,7 @@ function App() {
             <Route path="reviews" element={<AccountPlaceholder section="reviews" />} />
             <Route path="settings" element={<AccountPlaceholder section="settings" />} />
           </Route>
-        </Route>
+        </Route>}
         <Route path="profile" element={<Navigate to="/account" replace />} />
         <Route path="admin" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFoundPage />} />
