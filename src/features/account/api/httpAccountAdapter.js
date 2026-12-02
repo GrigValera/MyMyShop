@@ -1,3 +1,4 @@
+import { apiPath } from '../../../shared/lib/apiPath';
 import { getInitials } from '../model/profileValidation';
 
 let profile = Object.freeze({ id: null, displayName: 'Demo User', email: '', initials: 'DU', avatarUrl: null });
@@ -10,7 +11,7 @@ function publish(dto) {
   return profile;
 }
 async function request(method, body) {
-  const response = await fetch('/api/v1/me', {
+  const response = await fetch(apiPath('/api/v1/me'), {
     method, credentials: 'same-origin', cache: 'no-store',
     ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
   });

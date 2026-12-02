@@ -46,6 +46,8 @@ export function loadConfig(env = process.env) {
     throw new Error('DATABASE_PATH must be absolute in demo and production');
   }
   const publicOrigin = env.PUBLIC_ORIGIN;
+  const mountPath = env.STOREFRONT_MOUNT_PATH || '';
+  if (mountPath && !/^(\/[a-z0-9-]+)+$/.test(mountPath)) throw new Error('Invalid STOREFRONT_MOUNT_PATH');
   if (!publicOrigin) throw new Error('PUBLIC_ORIGIN is required');
   let origin;
   try { origin = new URL(publicOrigin); } catch { throw new Error('Invalid PUBLIC_ORIGIN'); }
@@ -60,5 +62,6 @@ export function loadConfig(env = process.env) {
     enableCustomerOrders: env.ENABLE_CUSTOMER_ORDERS === 'true',
     enableSandboxPayment: env.ENABLE_SANDBOX_PAYMENT === 'true',
     orderOperatorActorId: env.ORDER_OPERATOR_ACTOR_ID,
+    mountPath,
   });
 }

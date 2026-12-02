@@ -1,3 +1,4 @@
+import { apiPath } from '../../shared/lib/apiPath';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +15,7 @@ export default function OperatorOrdersPage() {
   useEffect(() => {
     if (!allowed) return;
     const controller = new AbortController();
-    fetch('/api/v1/operator/orders', { signal: controller.signal }).then(async response => {
+    fetch(apiPath('/api/v1/operator/orders'), { signal: controller.signal }).then(async response => {
       if (!response.ok) throw new Error('Orders unavailable');
       const data = await response.json();
       if (!controller.signal.aborted) setOrders(data.orders);
@@ -25,7 +26,7 @@ export default function OperatorOrdersPage() {
     setPending(id);
     setError(false);
     try {
-      const response = await fetch('/api/v1/operator/orders/' + encodeURIComponent(id), {
+      const response = await fetch(apiPath('/api/v1/operator/orders/' + encodeURIComponent(id)), {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }),
       });
       if (!response.ok) throw new Error('Order could not be updated');

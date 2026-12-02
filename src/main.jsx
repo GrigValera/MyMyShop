@@ -8,8 +8,10 @@ import './shared/styles/global.css';
 import './shared/styles/variables.css';
 import './shared/lib/locales/i18n';
 
-const makeRouter = import.meta.env.VITE_PORTFOLIO === '1' ? createHashRouter : createBrowserRouter;
-const router = makeRouter([{ path: '*', element: <App /> }]);
+const routes = [{ path: '*', element: <App /> }];
+const router = import.meta.env.VITE_PORTFOLIO === '1'
+  ? createHashRouter(routes)
+  : createBrowserRouter(routes, { basename: import.meta.env.BASE_URL });
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

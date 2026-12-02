@@ -38,12 +38,18 @@ function sendError(reply, status, code, requestId) {
 
 export function buildApp({ config, db, logger = { level: config.logLevel } }) {
   assertSchemaReady(db);
+  const mountPath = config.mountPath || '';
   const app = Fastify({
     logger,
     logController: new LogController({ disableRequestLogging: true }),
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
     requestIdHeader: false,
     genReqId: () => randomUUID(),
+    ...(mountPath && { rewriteUrl: request => {
+      const url = request.url;
+      if (url === mountPath || url.startsWith(mountPath + '?')) return '/' + url.slice(mountPath.length);
+      return url.startsWith(mountPath + '/') ? url.slice(mountPath.length) : url;
+    } }),
   });
   const profileService = createProfileService(createProfileRepository(db));
   const sessionService = createSessionService(createSessionRepository(db));
@@ -329,7 +335,9 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
   } };
 
   function showProfile(request, profile) {
-    return request.actorKind === 'customer' ? { ...profile, avatarUrl: customerAvatars.url(request.actorId) } : profile;
+    if (request.actorKind !== 'customer') return profile;
+    const avatar = customerAvatars.url(request.actorId);
+    return { ...profile, avatarUrl: avatar ? mountPath + avatar : null };
   }
   app.get('/api/v1/me', meOptions, request => showProfile(request, profileService.get(request.actorId)));
   app.get('/api/v1/me/avatar', meOptions, (request, reply) => {

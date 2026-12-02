@@ -1,3 +1,4 @@
+import { apiPath } from '../../../shared/lib/apiPath';
 import { demoCheckoutAdapter } from './demoCheckoutAdapter';
 
 const itemIds = items => items.map(({ id, source, quantity, hasDiscount }) => ({
@@ -9,7 +10,7 @@ export const checkoutService = {
     return demoCheckoutAdapter.preview(items);
   },
   async quote(items, city, signal) {
-    const response = await fetch('/api/v1/checkout/quote', {
+    const response = await fetch(apiPath('/api/v1/checkout/quote'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -23,7 +24,7 @@ export const checkoutService = {
     return { status: 'ready', ...await response.json() };
   },
   async place(items, options) {
-    const response = await fetch('/api/v1/orders', {
+    const response = await fetch(apiPath('/api/v1/orders'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ items: itemIds(items), ...options }),

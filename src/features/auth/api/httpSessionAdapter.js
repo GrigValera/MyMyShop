@@ -1,5 +1,6 @@
+import { apiPath } from '../../../shared/lib/apiPath';
 async function request(method, credentials, path = '/api/v1/session') {
-  const response = await fetch(path, {
+  const response = await fetch(apiPath(path), {
     method, credentials: 'same-origin', cache: 'no-store',
     ...(credentials ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(credentials) } : {}),
   });

@@ -1,8 +1,9 @@
+import { apiPath } from '../../../shared/lib/apiPath';
 import { demoOrderAdapter } from './demoOrderAdapter';
 
 const adapter = demoOrderAdapter;
 async function customerRequest(path) {
-  const response = await fetch('/api/v1/orders' + path, { cache: 'no-store' });
+  const response = await fetch(apiPath('/api/v1/orders' + path), { cache: 'no-store' });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error('Orders unavailable');
   return response.json();
@@ -10,7 +11,7 @@ async function customerRequest(path) {
 
 export const orderService = {
   async testPayment(id, outcome) {
-    const response = await fetch('/api/v1/orders/' + encodeURIComponent(id) + '/payment', {
+    const response = await fetch(apiPath('/api/v1/orders/' + encodeURIComponent(id) + '/payment'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ outcome }),
     });
     if (!response.ok) throw new Error('Payment unavailable');

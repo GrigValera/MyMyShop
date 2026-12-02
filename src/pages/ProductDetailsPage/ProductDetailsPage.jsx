@@ -1,3 +1,4 @@
+import { apiPath } from '../../shared/lib/apiPath';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -105,7 +106,7 @@ const ProductDetailsPage = () => {
   const reviewSource = isApiMode ? 'api' : 'demo';
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/v1/product-reviews/${reviewSource}/${encodeURIComponent(id)}`, { signal: controller.signal })
+    fetch(apiPath(`/api/v1/product-reviews/${reviewSource}/${encodeURIComponent(id)}`), { signal: controller.signal })
       .then(response => response.ok ? response.json() : null)
       .then(result => {
         if (!controller.signal.aborted && result) setProductReviews({ id, reviewSource, reviews: result.reviews.map(review => ({
