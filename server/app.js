@@ -57,10 +57,11 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
   const customerIdentity = createCustomerIdentity(db);
   const checkoutCatalog = loadCheckoutCatalog(config.checkoutCatalogPath);
   const onlineEnabled = config.enableSandboxPayment === true && config.appEnv !== 'production';
+  const reviewOrdersOnly = config.reviewOrdersOnly === true;
   const orders = createOrderRepository(db, checkoutCatalog, onlineEnabled);
   const customerTools = createCustomerTools(db, orders);
   const customerAvatars = createCustomerAvatars(db);
-  const ordersEnabled = Boolean(config.enableCustomerOrders && checkoutCatalog);
+  const ordersEnabled = Boolean(config.enableCustomerOrders && checkoutCatalog && (!reviewOrdersOnly || onlineEnabled));
   const demoEnabled = config.enableDemoSignIn && ['development', 'test', 'demo'].includes(config.appEnv);
   const customerEnabled = config.enableCustomerSignIn === true;
   const capabilities = { demoSignIn: config.enableDemoSignIn, ...(customerEnabled ? { customerSignIn: true } : {}) };
@@ -140,7 +141,9 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     if (!requireOrigin(request, reply)) return reply;
     if (!checkoutCatalog) return sendError(reply, 503, 'dependency_unavailable', request.id);
     const quote = calculateQuote(checkoutCatalog, request.body, orders.reserved);
-    return quote.unavailable ? reply.code(409).send(quote) : { ...quote, canPlaceOrder: ordersEnabled, canPayOnline: onlineEnabled };
+    return quote.unavailable ? reply.code(409).send(quote) : {
+      ...quote, canPlaceOrder: ordersEnabled, canPayOnline: onlineEnabled, reviewOrdersOnly,
+    };
   });
   function requireCustomer(request, reply) {
     reply.header('Cache-Control', 'no-store');
@@ -254,6 +257,7 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     const actorId = requireCustomer(request, reply);
     if (!actorId) return reply;
     if (!ordersEnabled) return sendError(reply, 503, 'dependency_unavailable', request.id);
+    if (reviewOrdersOnly && request.body.payment !== 'online') return sendError(reply, 400, 'validation', request.id);
     const result = orders.place(actorId, request.body);
     if (result.code === 'stock') return reply.code(409).send({ code: 'stock', unavailable: result.unavailable });
     if (result.code) return sendError(reply, result.code === 'validation' ? 400 : 409, result.code, request.id);

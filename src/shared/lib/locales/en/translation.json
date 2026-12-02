@@ -83,6 +83,7 @@
     "viewCart": "View Cart"
   },
   "checkout": {
+    "reviewInfo": "Orders here are for review. No money is charged and no goods are shipped.",
     "savedAddress": "Saved address",
     "enterAddress": "Enter another address",
     "onlineCard": "Online by card",

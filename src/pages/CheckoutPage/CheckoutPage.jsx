@@ -119,6 +119,7 @@ export default function CheckoutPage() {
       <div className={styles.liveGrid}>
         <section className={styles.summary} aria-labelledby="delivery-heading">
           <h2 id="delivery-heading">{t('checkout.receiving')}</h2>
+          {current.reviewOrdersOnly && <p className={styles.priceNote}>{t('checkout.reviewInfo')}</p>}
           {current.cities.length > 0 && <label className={styles.nameField}>
             {t('checkout.city')}
             <select value={request.city} onChange={event => {
@@ -151,8 +152,10 @@ export default function CheckoutPage() {
             <fieldset className={styles.methods} disabled={orderStatus === 'pending'}>
               <legend>{t('checkout.paymentMethod')}</legend>
               {current.canPayOnline && <label><input type="radio" name="payment" value="online" required />{t('checkout.onlineCard')}</label>}
-              <label><input type="radio" name="payment" value="card_on_delivery" required />{t('checkout.cardOnDelivery')}</label>
-              <label><input type="radio" name="payment" value="cash_on_delivery" required />{t('checkout.cashOnDelivery')}</label>
+              {!current.reviewOrdersOnly && <>
+                <label><input type="radio" name="payment" value="card_on_delivery" required />{t('checkout.cardOnDelivery')}</label>
+                <label><input type="radio" name="payment" value="cash_on_delivery" required />{t('checkout.cashOnDelivery')}</label>
+              </>}
             </fieldset>
             <label className={styles.nameField}>{t('checkout.recipient')}<input name="recipient" autoComplete="name" minLength={2} maxLength={80} required /></label>
             <label className={styles.nameField}>{t('checkout.phone')}<input name="phone" type="tel" autoComplete="tel" minLength={10} maxLength={30} required /></label>
