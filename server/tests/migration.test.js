@@ -11,7 +11,11 @@ test('fresh migration tracks version and repeated migration changes nothing', t 
   assert.throws(() => assertSchemaReady(db), /migrations/);
   applyMigrations(db);
   assertSchemaReady(db);
-  assert.deepEqual(db.prepare('SELECT version FROM schema_migrations').all(), [{ version: '001_actor_profiles.sql' }, { version: '002_sessions.sql' }, { version: '003_demo_identity.sql' }, { version: '004_customer_accounts.sql' }, { version: '005_customer_orders.sql' }, { version: '006_customer_tools.sql' }, { version: '007_customer_avatars.sql' }]);
+  assert.deepEqual(db.prepare('SELECT version FROM schema_migrations').all().map(row => row.version), [
+    '001_actor_profiles.sql', '002_sessions.sql', '003_demo_identity.sql',
+    '004_customer_accounts.sql', '005_customer_orders.sql', '006_customer_tools.sql',
+    '007_customer_avatars.sql',
+  ]);
   applyMigrations(db);
   assert.equal(db.prepare('SELECT count(*) AS count FROM schema_migrations').get().count, 7);
 });
@@ -40,7 +44,7 @@ test('session migration preserves existing profile rows and adds foreign keys', 
   applyMigrations(db);
   assert.equal(db.prepare('SELECT display_name FROM actor_profiles WHERE actor_id = ?').get('reviewer').display_name, 'Existing Name');
   assert.equal(db.prepare('SELECT kind FROM actors WHERE id = ?').get('reviewer').kind, 'test');
-  assert.equal(db.pragma('foreign_key_check').length, 0);
+  assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0);
   applyMigrations(db);
 });
 
@@ -54,7 +58,7 @@ test('identity migration adopts an existing demo-reviewer without losing its pro
   assert.equal(db.prepare('SELECT kind FROM actors WHERE id = ?').get('demo-reviewer').kind, 'demo');
   assert.equal(db.prepare('SELECT display_name FROM actor_profiles WHERE actor_id = ?').get('demo-reviewer').display_name, 'Existing Reviewer');
   assert.equal(db.prepare('SELECT actor_id FROM demo_identities').get().actor_id, 'demo-reviewer');
-  assert.deepEqual(db.pragma('foreign_key_check'), []);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
   applyMigrations(db);
   const app = buildApp({ config: testConfig, db, logger: false });
   t.after(() => app.close());
