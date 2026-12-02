@@ -1,5 +1,5 @@
-.cartPage { max-width: 1200px; margin: 0 auto; padding: var(--spacing-6) var(--spacing-4); }
-.cartPage h1 { margin-bottom: var(--spacing-4); }
+.cartPage { max-width: var(--shop-page-width); margin: 0 auto; padding: var(--spacing-6) var(--spacing-4); }
+.cartPage h1 { margin-bottom: var(--spacing-4); font-size: var(--shop-page-title); }
 .continueLink { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: var(--spacing-2) var(--spacing-5); border: 1px solid var(--border-medium); border-radius: var(--radius-md); background: var(--bg-card); color: var(--text-primary); font-weight: var(--font-weight-semibold); line-height: 1.25; text-align: center; text-decoration: none; transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease; }
 @media (hover: hover) and (pointer: fine) { .continueLink:hover { background: var(--bg-tertiary); border-color: var(--color-primary); } }
 .continueLink:active { background: var(--bg-tertiary); transform: translateY(1px); }
@@ -24,8 +24,8 @@
 .cartItemTotal { display: flex; flex-direction: column; align-items: flex-end; gap: var(--spacing-1); color: var(--text-secondary); font-size: var(--font-size-sm); white-space: nowrap; }
 .cartItemTotal strong { color: var(--text-primary); font-size: 1rem; font-variant-numeric: tabular-nums; }
 .itemActions { grid-column: 2 / -1; display: flex; align-items: center; justify-content: flex-end; gap: var(--spacing-3); padding-top: var(--spacing-3); border-top: 1px solid var(--border-light); }
-.cartSummary { position: sticky; top: 100px; min-width: 0; padding: var(--spacing-6); border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--bg-card); }
-.cartSummary h3 { margin-bottom: var(--spacing-4); padding-bottom: var(--spacing-3); border-bottom: 1px solid var(--border-light); }
+.cartSummary { position: sticky; top: var(--shop-header-offset); min-width: 0; padding: var(--shop-panel-padding); border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--bg-card); }
+.cartSummary h3 { font-size: var(--shop-section-title); margin-bottom: var(--spacing-4); padding-bottom: var(--spacing-3); border-bottom: 1px solid var(--border-light); }
 .summaryRow { display: flex; justify-content: space-between; gap: var(--spacing-3); margin-bottom: var(--spacing-3); color: var(--text-secondary); }
 .summaryRow span:last-child { white-space: nowrap; }
 .totalRow { margin-top: var(--spacing-4); padding-top: var(--spacing-4); border-top: 1px solid var(--border-light); color: var(--text-primary); font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); }

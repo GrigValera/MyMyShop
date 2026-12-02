@@ -5,7 +5,7 @@
   right: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.5);
-  z-index: 1000;
+  z-index: 1100;
   animation: fadeIn 0.2s ease;
 }
 
@@ -13,11 +13,11 @@
   position: fixed;
   top: 0;
   right: 0;
-  width: 320px;
-  height: 100vh;
+  width: min(100%, 352px);
+  height: 100dvh;
   background: var(--bg-primary);
   box-shadow: var(--shadow-xl);
-  z-index: 1001;
+  z-index: 1101;
   display: flex;
   flex-direction: column;
   animation: slideIn 0.3s ease;
@@ -57,6 +57,8 @@
 
 .content {
   flex: 1;
+  min-height: 0;
+  overflow: auto;
   padding: var(--spacing-5);
   display: flex;
   flex-direction: column;
@@ -65,16 +67,14 @@
 
 .userInfo {
   display: flex;
+  align-items: center;
   gap: var(--spacing-4);
   padding-bottom: var(--spacing-4);
   border-bottom: 1px solid var(--border-light);
 }
 
-.avatar {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  object-fit: cover;
+.userInfo .avatar {
+  --avatar-size: 56px;
   font-size: var(--font-size-lg);
 }
 
@@ -82,6 +82,7 @@
   font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-base);
   margin-bottom: var(--spacing-1);
+  overflow-wrap: anywhere;
 }
 
 .userEmail {

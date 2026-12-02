@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -13,15 +14,46 @@ const ProfileDrawer = ({ isOpen, onClose }) => {
   const signOut = useLogout(() => { onClose(); navigate('/'); });
   const profile = useAccountProfile();
   const demo = useSelector(state => state.auth.mode === 'demo');
+  const panel = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const opener = document.activeElement;
+    const node = panel.current;
+    const controls = () => [...node.querySelectorAll('button:not(:disabled), a[href]')];
+    controls()[0]?.focus();
+    function onKeyDown(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      } else if (event.key === 'Tab') {
+        const stops = controls();
+        const first = stops[0];
+        const last = stops.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    }
+    node.addEventListener('keydown', onKeyDown);
+    return () => {
+      node.removeEventListener('keydown', onKeyDown);
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   return (
     <>
       <div className={styles.overlay} onClick={onClose} />
-      <div className={styles.drawer}>
+      <div className={styles.drawer} ref={panel} role="dialog" aria-modal="true" aria-labelledby="profile-drawer-heading">
         <div className={styles.header}>
-          <h3>{t('profile.drawerTitle')}</h3>
+          <h3 id="profile-drawer-heading">{t('profile.drawerTitle')}</h3>
           <button className={styles.closeBtn} onClick={onClose} aria-label={t('common.close')}>✕</button>
         </div>
         <div className={styles.content}>

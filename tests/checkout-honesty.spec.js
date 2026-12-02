@@ -2,8 +2,8 @@ import { signInDemo } from './helpers/demoLogin.js';
 import { test, expect } from '@playwright/test';
 
 for (const { width, locale, theme, action, title, message } of [
-  { width: 1280, locale: 'ru', theme: 'light', action: 'Посмотреть оформление', title: 'Оформление пока недоступно', message: 'заказ не создан' },
-  { width: 320, locale: 'en', theme: 'dark', action: 'Preview checkout', title: 'Checkout is not available yet', message: 'no order was created' },
+  { width: 1280, locale: 'ru', theme: 'light', action: 'Перейти к оформлению', title: 'Оформление пока недоступно', message: 'заказ не создан' },
+  { width: 320, locale: 'en', theme: 'dark', action: 'Go to checkout', title: 'Checkout is not available yet', message: 'no order was created' },
 ]) {
   test(`checkout preview is honest and retains cart at ${width}px in ${locale}`, async ({ page }) => {
     const dialogs = [];
@@ -71,7 +71,7 @@ test('preview does not change deterministic Account Orders or clear the cart', a
   const before = await page.getByRole('article').allTextContents();
   await page.getByRole('navigation', { name: 'Личный кабинет' }).getByRole('link', { name: 'Личный кабинет' }).click();
   await page.getByRole('navigation', { name: 'Мои покупки' }).getByRole('link', { name: 'Корзина 1 товар' }).click();
-  await page.getByRole('link', { name: 'Посмотреть оформление' }).click();
+  await page.getByRole('link', { name: 'Перейти к оформлению' }).click();
   await page.getByRole('link', { name: 'Вернуться в корзину' }).click();
   await page.goBack();
   await page.goBack();

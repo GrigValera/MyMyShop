@@ -147,28 +147,7 @@ export default function CheckoutPage() {
               <strong>{format(method.priceMinor)}</strong>
             </label>)}
           </fieldset>}
-        </section>
-        <section className={styles.summary} aria-labelledby="live-summary">
-          <h2 id="live-summary">{t('checkout.summaryTitle')}</h2>
-          <ul>
-            {current.lines.map(item => <li key={`${item.source}:${item.id}`}>
-              <div className={styles.itemInfo}>
-                <span>{item.title}</span>
-                <span className={styles.itemQuantity}>{t('checkout.quantity', { count: item.quantity })} · {format(item.unitMinor)}</span>
-              </div>
-              <strong>{format(item.totalMinor)}</strong>
-            </li>)}
-          </ul>
-          <p className={styles.itemCount}><span>{t('checkout.subtotal')}</span><strong>{format(current.subtotalMinor)}</strong></p>
-          {selected && <div role="status">
-            <p className={styles.itemCount}><span>{t('nav.delivery')}</span><strong>{format(selected.priceMinor)}</strong></p>
-            <p className={styles.subtotal}><span>{t('checkout.finalTotal')}</span><strong data-testid="quote-total">{format(selected.totalMinor)}</strong></p>
-          </div>}
-          <p className={styles.priceNote}>{!selected && t('checkout.totalAfterChoice')}{selected && !current.canPlaceOrder && t('checkout.paymentPending')}</p>
-          {selected && current.canPlaceOrder && !customer && <p className={styles.priceNote}>
-            <Link className={styles.returnLink} to="/login?next=/checkout">{t('checkout.signInToOrder')}</Link>
-          </p>}
-          {selected && current.canPlaceOrder && customer && <form onSubmit={placeOrder}>
+          {selected && current.canPlaceOrder && customer && <form id="checkout-order" className={styles.receivingDetails} onSubmit={placeOrder}>
             <fieldset className={styles.methods} disabled={orderStatus === 'pending'}>
               <legend>{t('checkout.paymentMethod')}</legend>
               {current.canPayOnline && <label><input type="radio" name="payment" value="online" required />{t('checkout.onlineCard')}</label>}
@@ -198,8 +177,32 @@ export default function CheckoutPage() {
                 setRequest({ city: request.city });
               }}>{t('checkout.refreshQuote')}</button>}
             </div>}
-            <button type="submit" className={styles.confirm} disabled={orderStatus === 'pending'}>{t(orderStatus === 'pending' ? 'checkout.placing' : 'checkout.placeOrder')}</button>
+
           </form>}
+        </section>
+        <section className={`${styles.summary} ${styles.orderSummary}`} aria-labelledby="live-summary">
+          <h2 id="live-summary">{t('checkout.summaryTitle')}</h2>
+          <ul>
+            {current.lines.map(item => <li key={`${item.source}:${item.id}`}>
+              <div className={styles.itemInfo}>
+                <span>{item.title}</span>
+                <span className={styles.itemQuantity}>{t('checkout.quantity', { count: item.quantity })} · {format(item.unitMinor)}</span>
+              </div>
+              <strong>{format(item.totalMinor)}</strong>
+            </li>)}
+          </ul>
+          <p className={styles.itemCount}><span>{t('checkout.subtotal')}</span><strong>{format(current.subtotalMinor)}</strong></p>
+          {selected && <div role="status">
+            <p className={styles.itemCount}><span>{t('nav.delivery')}</span><strong>{format(selected.priceMinor)}</strong></p>
+            <p className={styles.subtotal}><span>{t('checkout.finalTotal')}</span><strong data-testid="quote-total">{format(selected.totalMinor)}</strong></p>
+          </div>}
+          <p className={styles.priceNote}>{!selected && t('checkout.totalAfterChoice')}{selected && !current.canPlaceOrder && t('checkout.paymentPending')}</p>
+          {selected && current.canPlaceOrder && !customer && <p className={styles.priceNote}>
+            <Link className={styles.returnLink} to="/login?next=/checkout">{t('checkout.signInToOrder')}</Link>
+          </p>}
+          {selected && current.canPlaceOrder && customer && (
+            <button type="submit" form="checkout-order" className={styles.confirm} disabled={orderStatus === 'pending'}>{t(orderStatus === 'pending' ? 'checkout.placing' : 'checkout.placeOrder')}</button>
+          )}
           <Link to="/cart" className={styles.returnLink}>{t('checkout.backToCart')}</Link>
         </section>
       </div>

@@ -9,7 +9,7 @@
 .logoutAction { margin-top: var(--spacing-5); padding-inline: var(--spacing-3); }
 .accountMain { min-width: 0; max-width: 720px; }
 .heading { margin-bottom: var(--spacing-5); }
-.heading h1, .placeholderPage h1, .profilePage h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2rem); line-height: 1.2; }
+.heading h1, .placeholderPage h1, .profilePage h1 { margin: 0; font-size: var(--shop-page-title); line-height: 1.2; }
 .overviewContent { display: grid; gap: var(--spacing-5); }
 .profileSummary { display: grid; gap: var(--spacing-3); min-width: 0; padding-bottom: var(--spacing-5); border-bottom: 1px solid var(--border-light); }
 .identityRow { display: flex; align-items: center; gap: var(--spacing-4); min-width: 0; }

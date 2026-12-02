@@ -130,7 +130,7 @@ test('Cart Drawer and Checkout Preview remain usable when product images fail', 
     const cartSlot = page.locator('[class*="_cartItemImage_"][data-image-state]').first();
     await expect(cartSlot).toHaveAttribute('data-image-state', 'fallback');
     await expect(cartSlot.locator('svg')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Посмотреть оформление' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Перейти к оформлению' })).toBeVisible();
     expect(await fitsViewport(page), `Cart at ${width}px`).toBe(true);
     await page.goto('/checkout');
     await expect(page.getByRole('heading', { name: 'Просмотр оформления' })).toBeVisible();

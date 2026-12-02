@@ -24,6 +24,7 @@ const Header = () => {
   const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
   const closeCartDrawer = useCallback(() => setIsCartDrawerOpen(false), []);
+  const closeProfileDrawer = useCallback(() => setIsProfileDrawerOpen(false), []);
 
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -169,7 +170,7 @@ const Header = () => {
 
       <ProfileDrawer
         isOpen={isProfileDrawerOpen}
-        onClose={() => setIsProfileDrawerOpen(false)}
+        onClose={closeProfileDrawer}
       />
       <CartDrawer
         isOpen={isCartDrawerOpen && location.pathname !== '/cart'}
