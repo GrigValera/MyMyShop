@@ -56,5 +56,6 @@ export function loadConfig(env = process.env) {
   return Object.freeze({
     appEnv, host, port: Number(rawPort), logLevel, enableTestActor,
     databasePath: path.resolve(databasePath), publicOrigin, enableDemoSignIn, enableCustomerSignIn,
+    checkoutCatalogPath: env.CHECKOUT_CATALOG_PATH,
   });
 }

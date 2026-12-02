@@ -9,6 +9,7 @@ import { createSessionRepository } from './auth/sessionRepository.js';
 import { createSessionService } from './auth/sessionService.js';
 import { createDemoIdentityVerifier } from './auth/demoIdentityVerifier.js';
 import { createCustomerIdentity } from './auth/customerIdentity.js';
+import { calculateQuote, loadCheckoutCatalog, quoteSchema } from './checkout/quote.js';
 
 const errorMessages = {
   validation: 'Invalid request',
@@ -44,6 +45,7 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
   const sessionService = createSessionService(createSessionRepository(db));
   const verifyDemoIdentity = createDemoIdentityVerifier(db);
   const customerIdentity = createCustomerIdentity(db);
+  const checkoutCatalog = loadCheckoutCatalog(config.checkoutCatalogPath);
   const demoEnabled = config.enableDemoSignIn && ['development', 'test', 'demo'].includes(config.appEnv);
   const customerEnabled = config.enableCustomerSignIn === true;
   const capabilities = { demoSignIn: config.enableDemoSignIn, ...(customerEnabled ? { customerSignIn: true } : {}) };
@@ -117,6 +119,13 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
   app.setNotFoundHandler((request, reply) => sendError(reply, 404, 'not_found', request.id));
 
   app.get('/api/v1/health', () => ({ status: 'ok' }));
+  app.post('/api/v1/checkout/quote', { schema: { body: quoteSchema } }, (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    if (!requireOrigin(request, reply)) return reply;
+    if (!checkoutCatalog) return sendError(reply, 503, 'dependency_unavailable', request.id);
+    const quote = calculateQuote(checkoutCatalog, request.body);
+    return quote.unavailable ? reply.code(409).send(quote) : quote;
+  });
   app.get('/api/v1/ready', (request, reply) => {
     try {
       assertSchemaReady(db);
