@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { customerTool } from '../../features/account/api/customerTools';
 import { checkoutService } from '../../features/checkout/api/checkoutService';
 import { clearCart, removeFromCart } from '../../features/cart/store/cartSlice';
 import styles from './CheckoutPage.module.css';
@@ -19,9 +20,20 @@ export default function CheckoutPage() {
   const preview = checkoutService.preview(cartItems);
   const [request, setRequest] = useState({ city: '' });
   const [result, setResult] = useState(null);
+  const [addresses, setAddresses] = useState([]);
+  const [street, setStreet] = useState('');
   const [deliveryId, setDeliveryId] = useState('');
   const [orderStatus, setOrderStatus] = useState('');
   const current = result?.items === cartItems && result?.request === request ? result.quote : null;
+
+  useEffect(() => {
+    if (!customer) return;
+    const controller = new AbortController();
+    customerTool('addresses', 'GET', undefined, controller.signal).then(result => {
+      if (!controller.signal.aborted) setAddresses(result.addresses);
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [customer]);
 
   useEffect(() => {
     if (!cartItems.length) return;
@@ -71,6 +83,7 @@ export default function CheckoutPage() {
     const money = new Intl.NumberFormat(i18n.language, { style: 'currency', currency: current.currency });
     const format = minor => money.format(minor / 100);
     const selected = current.delivery.find(method => method.id === deliveryId);
+    const savedAddresses = addresses.filter(address => address.city.toLowerCase() === request.city.toLowerCase());
     const deliveryAvailable = current.delivery.length > 0;
     async function placeOrder(event) {
       event.preventDefault();
@@ -110,6 +123,7 @@ export default function CheckoutPage() {
             {t('checkout.city')}
             <select value={request.city} onChange={event => {
               setDeliveryId('');
+              setStreet('');
               setRequest({ city: event.target.value });
             }}>
               <option value="">{t('checkout.chooseCity')}</option>
@@ -163,9 +177,19 @@ export default function CheckoutPage() {
             </fieldset>
             <label className={styles.nameField}>{t('checkout.recipient')}<input name="recipient" autoComplete="name" minLength={2} maxLength={80} required /></label>
             <label className={styles.nameField}>{t('checkout.phone')}<input name="phone" type="tel" autoComplete="tel" minLength={10} maxLength={30} required /></label>
-            {selected.type === 'courier' && <label className={styles.nameField}>{t('checkout.address')}
-              <input name="address" autoComplete="street-address" minLength={8} maxLength={240} required />
-            </label>}
+            {selected.type === 'courier' && <>
+              {savedAddresses.length > 0 && <label className={styles.nameField}>{t('checkout.savedAddress')}
+                <select defaultValue="" onChange={event => {
+                  setStreet(savedAddresses.find(address => address.id === event.target.value)?.street ?? '');
+                }}>
+                  <option value="">{t('checkout.enterAddress')}</option>
+                  {savedAddresses.map(address => <option key={address.id} value={address.id}>{address.street}</option>)}
+                </select>
+              </label>}
+              <label className={styles.nameField}>{t('checkout.address')}
+                <input name="address" value={street} onChange={event => setStreet(event.target.value)} autoComplete="street-address" minLength={8} maxLength={240} required />
+              </label>
+            </>}
             {orderStatus && orderStatus !== 'pending' && <div role="alert" className={styles.priceNote}>
               <p>{t(`checkout.orderErrors.${['stock', 'price_changed', 'validation', 'unauthorized'].includes(orderStatus) ? orderStatus : 'unavailable'}`)}</p>
               {['stock', 'price_changed'].includes(orderStatus) && <button type="button" className={styles.confirm} onClick={() => {

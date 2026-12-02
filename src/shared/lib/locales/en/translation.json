@@ -83,6 +83,8 @@
     "viewCart": "View Cart"
   },
   "checkout": {
+    "savedAddress": "Saved address",
+    "enterAddress": "Enter another address",
     "onlineCard": "Online by card",
     "city": "Delivery city",
     "chooseCity": "Choose a city",
@@ -120,6 +122,7 @@
     "backToCart": "Back to cart"
   },
   "product": {
+    "stock": "In stock",
     "outOfStock": "Out of stock",
     "addToCart": "Add to Cart",
     "inCart": "In Cart",
@@ -239,6 +242,7 @@
   "writeSupport": "Open seller contacts"
 },
 "account": {
+    "tools": {"noAddresses": "No saved addresses yet.", "addAddress": "Add address", "rating": "Rating", "comment": "Your review", "saveReview": "Save review", "noReviews": "You can review a product after receiving it.", "currentPassword": "Current password", "newPassword": "New password", "changePassword": "Change password", "saved": "Changes saved.", "error": "Could not save. Check the details and try again.", "passwordError": "Check your current password and try again."},
     "manageOrders": "Manage orders",
   "title": "My Account",
   "purchases": "My purchases",

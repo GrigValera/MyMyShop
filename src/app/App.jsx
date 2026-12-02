@@ -11,7 +11,7 @@ import { restoreAuth } from '../features/auth/store/authSlice';
 import AccountPage from '../pages/AccountPage/AccountPage';
 import AccountLayout from '../pages/AccountPage/AccountLayout';
 import ProfileEditor from '../pages/AccountPage/ProfileEditor';
-import AccountPlaceholder from '../pages/AccountPage/AccountPlaceholder';
+import AccountToolsPage from '../pages/AccountPage/AccountToolsPage';
 import OrdersPage from '../pages/AccountPage/OrdersPage';
 import OrderDetailsPage from '../pages/AccountPage/OrderDetailsPage';
 import OrderPaymentPage from '../pages/AccountPage/OrderPaymentPage';
@@ -149,9 +149,9 @@ function App() {
             <Route path="orders/:orderId" element={<OrderDetailsPage />} />
             <Route path="orders/:orderId/payment" element={<OrderPaymentPage />} />
             <Route path="manage-orders" element={<OperatorOrdersPage />} />
-            <Route path="addresses" element={<AccountPlaceholder section="addresses" />} />
-            <Route path="reviews" element={<AccountPlaceholder section="reviews" />} />
-            <Route path="settings" element={<AccountPlaceholder section="settings" />} />
+            <Route path="addresses" element={<AccountToolsPage section="addresses" />} />
+            <Route path="reviews" element={<AccountToolsPage section="reviews" />} />
+            <Route path="settings" element={<AccountToolsPage section="settings" />} />
           </Route>
         </Route>}
         <Route path="profile" element={<Navigate to="/account" replace />} />

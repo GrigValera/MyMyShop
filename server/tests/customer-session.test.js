@@ -44,6 +44,21 @@ test('a customer can register, use the profile, sign out and sign in after resta
     const loggedIn = await login(credentials);
     assert.equal(loggedIn.json().user.id, created.json().user.id);
     assert.equal((await next.inject({ method: 'GET', url: '/api/v1/session', headers: { cookie: cookie(loggedIn) } })).json().mode, 'customer');
+    const own = { ...headers, cookie: cookie(loggedIn) };
+    const addressRoute = '/api/v1/customer/addresses';
+    const address = await next.inject({ method: 'POST', url: addressRoute, headers: own,
+      payload: { city: 'Москва', street: 'Example Street 10' } });
+    assert.equal(address.statusCode, 201);
+    assert.equal((await next.inject({ url: addressRoute, headers: own })).json().addresses[0].id, address.json().id);
+    assert.equal((await next.inject({ method: 'DELETE', url: addressRoute + '/' + address.json().id, headers: own })).statusCode, 204);
+    assert.deepEqual((await next.inject({ url: addressRoute, headers: own })).json().addresses, []);
+    const newPassword = 'New selected password 24';
+    const changed = await next.inject({ method: 'PATCH', url: '/api/v1/customer/password', headers: own,
+      payload: { currentPassword: credentials.password, newPassword } });
+    assert.equal(changed.statusCode, 201);
+    assert.equal((await next.inject({ url: '/api/v1/me', headers: own })).statusCode, 401);
+    assert.equal((await login(credentials)).statusCode, 401);
+    assert.equal((await login({ ...credentials, password: newPassword })).statusCode, 201);
   } finally {
     await next.close();
     reopened.close();

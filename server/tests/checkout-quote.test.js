@@ -145,4 +145,9 @@ test('an order reserves stock once and is visible only to the account that place
   assert.equal((await update('ready', operator.cookie)).json().status, 'shipped');
   assert.equal((await update('deliver', operator.cookie)).json().status, 'delivered');
   assert.equal((await list(buyer)).json().orders[0].status, 'delivered');
+  const review = cookie => app.inject({ method: 'PUT', url: '/api/v1/customer/reviews', headers: { origin, cookie },
+    payload: { productId: 'demo:1', rating: 4, comment: 'Review for delivered purchase' } });
+  assert.equal((await review(other)).statusCode, 403);
+  assert.equal((await review(buyer)).statusCode, 204);
+  assert.equal((await app.inject({ url: '/api/v1/product-reviews/demo/1' })).json().reviews[0].rating, 4);
 });

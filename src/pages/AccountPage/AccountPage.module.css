@@ -83,3 +83,10 @@
   .avatarControls { width: 100%; }
   .actions { display: grid; justify-items: start; }
 }
+
+.toolsForm { display: grid; gap: var(--spacing-4); margin-top: var(--spacing-5); padding: var(--spacing-5); border: 1px solid var(--border-light); border-radius: var(--radius-lg); }
+.toolsForm h2 { margin: 0; font-size: var(--font-size-lg); }
+.toolsForm button { justify-self: start; }
+.toolsForm textarea, .toolsForm select { min-height: 44px; padding: var(--spacing-2) var(--spacing-3); border-radius: var(--radius-md); border: 1px solid var(--border-medium); background: var(--bg-card); color: var(--text-primary); font: inherit; }
+.toolsList { margin: var(--spacing-5) 0; padding: 0; list-style: none; }
+.toolsList li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--spacing-3); justify-content: space-between; padding: var(--spacing-3) 0; border-bottom: 1px solid var(--border-light); overflow-wrap: anywhere; }

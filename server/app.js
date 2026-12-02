@@ -11,6 +11,7 @@ import { createDemoIdentityVerifier } from './auth/demoIdentityVerifier.js';
 import { createCustomerIdentity } from './auth/customerIdentity.js';
 import { calculateQuote, loadCheckoutCatalog, quoteSchema } from './checkout/quote.js';
 import { createOrderRepository, orderSchema } from './checkout/orders.js';
+import { createCustomerTools } from './profile/customerTools.js';
 
 const errorMessages = {
   validation: 'Invalid request',
@@ -50,6 +51,7 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
   const checkoutCatalog = loadCheckoutCatalog(config.checkoutCatalogPath);
   const onlineEnabled = config.enableSandboxPayment === true && config.appEnv !== 'production';
   const orders = createOrderRepository(db, checkoutCatalog, onlineEnabled);
+  const customerTools = createCustomerTools(db, orders);
   const ordersEnabled = Boolean(config.enableCustomerOrders && checkoutCatalog);
   const demoEnabled = config.enableDemoSignIn && ['development', 'test', 'demo'].includes(config.appEnv);
   const customerEnabled = config.enableCustomerSignIn === true;
@@ -139,6 +141,66 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     sendError(reply, 401, 'unauthorized', request.id);
     return null;
   }
+  function requireCustomerMutation(request, reply) {
+    return requireOrigin(request, reply) ? requireCustomer(request, reply) : null;
+  }
+  app.get('/api/v1/customer/addresses', (request, reply) => {
+    const id = requireCustomer(request, reply);
+    return id ? { addresses: customerTools.addresses(id) } : reply;
+  });
+  app.post('/api/v1/customer/addresses', { schema: { body: {
+    type: 'object', required: ['city', 'street'], additionalProperties: false,
+    properties: {
+      city: { type: 'string', minLength: 2, maxLength: 80, pattern: '\\S' },
+      street: { type: 'string', minLength: 8, maxLength: 240, pattern: '\\S' },
+    },
+  } } }, (request, reply) => {
+    const id = requireCustomerMutation(request, reply);
+    if (!id) return reply;
+    if (request.body.city.trim().length < 2 || request.body.street.trim().length < 8) return sendError(reply, 400, 'validation', request.id);
+    const address = customerTools.addAddress(id, request.body);
+    return address ? reply.code(201).send(address) : sendError(reply, 409, 'conflict', request.id);
+  });
+  app.delete('/api/v1/customer/addresses/:id', (request, reply) => {
+    const id = requireCustomerMutation(request, reply);
+    if (!id) return reply;
+    customerTools.removeAddress(id, request.params.id);
+    return reply.code(204).send();
+  });
+  app.get('/api/v1/customer/reviews', (request, reply) => {
+    const id = requireCustomer(request, reply);
+    return id ? { reviews: customerTools.reviews(id) } : reply;
+  });
+  app.put('/api/v1/customer/reviews', { schema: { body: {
+    type: 'object', required: ['productId', 'rating', 'comment'], additionalProperties: false,
+    properties: {
+      productId: { type: 'string', pattern: '^(demo|api):[0-9]{1,16}$' },
+      rating: { type: 'integer', minimum: 1, maximum: 5 },
+      comment: { type: 'string', minLength: 1, maxLength: 1000, pattern: '\\S' },
+    },
+  } } }, (request, reply) => {
+    const id = requireCustomerMutation(request, reply);
+    if (!id) return reply;
+    return customerTools.saveReview(id, request.body) ? reply.code(204).send() : sendError(reply, 403, 'forbidden', request.id);
+  });
+  app.get('/api/v1/product-reviews/:source/:id', { schema: { params: {
+    type: 'object', required: ['source', 'id'],
+    properties: { source: { enum: ['demo', 'api'] }, id: { type: 'string', pattern: '^[0-9]{1,16}$' } },
+  } } }, request => ({ reviews: customerTools.publicReviews(request.params.source + ':' + request.params.id) }));
+  app.patch('/api/v1/customer/password', { schema: { body: {
+    type: 'object', required: ['currentPassword', 'newPassword'], additionalProperties: false,
+    properties: {
+      currentPassword: credentialProperties.password,
+      newPassword: { ...credentialProperties.password, minLength: 12 },
+    },
+  } } }, async (request, reply) => {
+    const id = requireCustomerMutation(request, reply);
+    if (!id) return reply;
+    if (!allowCustomerAttempt(request.ip)) return sendError(reply, 429, 'rate_limit', request.id);
+    const { currentPassword, newPassword } = request.body;
+    if (!await customerIdentity.changePassword(id, currentPassword, newPassword)) return sendError(reply, 401, 'invalid_credentials', request.id);
+    return startSession(request, reply, id);
+  });
   app.get('/api/v1/orders', (request, reply) => {
     const actorId = requireCustomer(request, reply);
     return actorId ? { orders: orders.list(actorId) } : reply;

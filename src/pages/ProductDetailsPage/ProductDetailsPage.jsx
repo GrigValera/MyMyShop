@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGetProductByIdQuery } from '../../features/products/api/productsApi';
@@ -101,6 +101,20 @@ const ProductDetailsPage = () => {
   const navigate = useNavigate();
   const isApiMode = new URLSearchParams(location.search).get('source') === 'api';
 
+  const [productReviews, setProductReviews] = useState(null);
+  const reviewSource = isApiMode ? 'api' : 'demo';
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/v1/product-reviews/${reviewSource}/${encodeURIComponent(id)}`, { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(result => {
+        if (!controller.signal.aborted && result) setProductReviews({ id, reviewSource, reviews: result.reviews.map(review => ({
+          reviewerName: review.display_name, rating: review.rating, comment: review.comment, date: review.updated_at,
+        })) });
+      }).catch(() => {});
+    return () => controller.abort();
+  }, [id, reviewSource]);
+
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [id, isApiMode]);
@@ -192,11 +206,11 @@ const ProductDetailsPage = () => {
           <ul>
             <li><strong>Бренд:</strong> {product.brand || 'MyMy Shop'}</li>
             <li><strong>SKU:</strong> {product.sku || `SKU-${product.id}`}</li>
-            <li><strong>В наличии:</strong> {product.stock || 100} шт.</li>
+            {Number.isSafeInteger(product.stock) && <li><strong>{t('product.stock')}:</strong> {product.stock}</li>}
           </ul>
         </div>
         
-        <Reviews reviews={product.reviews} />
+        <Reviews reviews={productReviews?.id === id && productReviews.reviewSource === reviewSource ? productReviews.reviews : product.reviews} />
       </div>
     </div>
   );
