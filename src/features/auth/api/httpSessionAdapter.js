@@ -11,8 +11,9 @@ async function request(method, credentials, path = '/api/v1/session') {
   const dto = await response.json();
   const canDemoSignIn = dto.capabilities?.demoSignIn === true;
   const canCustomerSignIn = dto.capabilities?.customerSignIn === true;
+  const canManageOrders = dto.capabilities?.manageOrders === true;
   return dto.status === 'authenticated'
-    ? { status: 'authenticated', user: { id: dto.user.id, name: dto.user.name }, mode: dto.mode, error: null, canDemoSignIn, canCustomerSignIn }
+    ? { status: 'authenticated', user: { id: dto.user.id, name: dto.user.name }, mode: dto.mode, error: null, canDemoSignIn, canCustomerSignIn, canManageOrders }
     : { status: 'anonymous', user: null, mode: null, error: null, canDemoSignIn, canCustomerSignIn };
 }
 

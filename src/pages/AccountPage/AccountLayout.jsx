@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react';
+import { useSelector } from 'react-redux';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLogout } from '../../features/auth/model/useLogout';
@@ -19,6 +20,7 @@ export default function AccountLayout() {
   const { t } = useTranslation();
   const signOut = useLogout();
   const { pathname } = useLocation();
+  const operator = useSelector(state => state.auth.canManageOrders);
 
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -31,6 +33,7 @@ export default function AccountLayout() {
           className={({ isActive }) => `${styles.accountLink} ${isActive ? styles.accountLinkActive : ''}`}>
           {t(`account.${label}`)}
         </NavLink>)}
+        {operator && <NavLink to="/account/manage-orders" className={styles.accountLink}>{t('account.manageOrders')}</NavLink>}
       </nav>
       <Button className={styles.logoutAction} variant="secondary" onClick={signOut.run} disabled={signOut.pending}>{t(signOut.pending ? 'auth.submitting' : 'account.signOut')}</Button>
       {signOut.error && <LogoutFeedback />}

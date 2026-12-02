@@ -36,7 +36,11 @@ export function createOrderRepository(db, catalog, onlineEnabled) {
       AND (json_extract(orders.details, '$.status') <> 'awaiting_payment' OR orders.placed_at > ?)`);
   const reserved = (source, id) => reservedQuantity.get(source, id, expirationCutoff()).count;
   const list = db.prepare('SELECT details FROM customer_orders WHERE actor_id = ? ORDER BY placed_at DESC, id DESC');
+  const listForOperator = db.prepare(`SELECT details FROM customer_orders
+    WHERE json_extract(details, '$.status') IN ('processing', 'ready_for_pickup', 'shipped', 'delivered')
+    ORDER BY placed_at DESC, id DESC`);
   const find = db.prepare('SELECT details FROM customer_orders WHERE actor_id = ? AND id = ?');
+  const findForOperator = db.prepare('SELECT actor_id, details FROM customer_orders WHERE id = ?');
   const prior = db.prepare('SELECT request_payload, details FROM customer_orders WHERE actor_id = ? AND request_key = ?');
   const insert = db.prepare('INSERT INTO customer_orders VALUES (?, ?, ?, ?, ?, ?)');
   const reserve = db.prepare('INSERT INTO ordered_stock VALUES (?, ?, ?, ?)');
@@ -66,7 +70,7 @@ export function createOrderRepository(db, catalog, onlineEnabled) {
       })),
       totals: { subtotalMinor: quote.subtotalMinor, deliveryMinor: delivery.priceMinor, totalMinor: delivery.totalMinor },
       deliverySnapshot: {
-        recipientLabel: payload.recipient.trim(), phone: payload.phone, methodLabel: delivery.label,
+        recipientLabel: payload.recipient.trim(), phone: payload.phone, methodLabel: delivery.label, type: delivery.type,
         addressLines: delivery.type === 'pickup' ? [delivery.address] : [payload.city ?? payload.postalCode, payload.address.trim()],
         daysMin: delivery.daysMin, daysMax: delivery.daysMax,
       },
@@ -96,10 +100,26 @@ export function createOrderRepository(db, catalog, onlineEnabled) {
     update.run(JSON.stringify(order), actorId, id);
     return { order };
   });
+  const fulfill = db.transaction((id, action) => {
+    const row = findForOperator.get(id);
+    if (!row) return { code: 'not_found' };
+    const order = JSON.parse(row.details);
+    const pickup = order.deliverySnapshot.type === 'pickup' ||
+      (!order.deliverySnapshot.type && order.deliverySnapshot.addressLines.length === 1);
+    const ready = pickup ? 'ready_for_pickup' : 'shipped';
+    const next = action === 'ready' ? ready : 'delivered';
+    if (order.status === next) return { order };
+    if (order.status !== (action === 'ready' ? 'processing' : ready)) return { code: 'conflict' };
+    order.status = next;
+    update.run(JSON.stringify(order), row.actor_id, id);
+    return { order };
+  });
   return {
     reserved,
     place: (actorId, input) => place.immediate(actorId, input),
     pay: (actorId, id, outcome) => pay.immediate(actorId, id, outcome),
+    fulfill: (id, action) => fulfill.immediate(id, action),
+    listForOperator: () => listForOperator.all().map(row => JSON.parse(row.details)),
     list: actorId => list.all(actorId).map(row => present(JSON.parse(row.details))),
     find: (actorId, id) => {
       const row = find.get(actorId, id);

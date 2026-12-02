@@ -19,6 +19,7 @@ function DestinationRow({ to, label, detail }) {
 export default function AccountPage() {
   const { t } = useTranslation();
   const customer = useSelector((state) => state.auth.mode === 'customer');
+  const operator = useSelector((state) => state.auth.canManageOrders);
   const cartCount = useSelector((state) => state.cart.items.reduce((sum, item) => sum + item.quantity, 0));
   const profile = useAccountProfile();
   const [overview, setOverview] = useState({ status: 'loading' });
@@ -74,6 +75,7 @@ export default function AccountPage() {
         <h2 id="account-destinations-title">{t('account.accountGroup')}</h2>
         <nav aria-label={t('account.accountGroup')} className={styles.destinationList}>
           <DestinationRow to="/account/settings" label={t('account.settings')} />
+          {operator && <DestinationRow to="/account/manage-orders" label={t('account.manageOrders')} />}
         </nav>
       </section>
       {!customer && <p className={styles.demoNote}>{t('account.demoNotice')}</p>}

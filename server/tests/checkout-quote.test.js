@@ -20,13 +20,14 @@ function storefront(t, configured = true) {
       { id: 'courier', type: 'courier', label: 'Courier', postalPrefixes: ['101'], cities: ['Москва'], priceMinor: 25000, daysMin: 1, daysMax: 2 },
     ],
   }));
-  const app = buildApp({ db, config: { ...testConfig, enableCustomerSignIn: true, enableCustomerOrders: true, enableSandboxPayment: true,
-    checkoutCatalogPath: configured ? checkoutCatalogPath : undefined }, logger: false });
+  const config = { ...testConfig, enableCustomerSignIn: true, enableCustomerOrders: true, enableSandboxPayment: true,
+    checkoutCatalogPath: configured ? checkoutCatalogPath : undefined };
+  const app = buildApp({ db, config, logger: false });
   t.after(() => app.close());
   const quote = (payload, origin = testConfig.publicOrigin) => app.inject({
     method: 'POST', url: '/api/v1/checkout/quote', headers: { origin }, payload,
   });
-  return Object.assign(quote, { app });
+  return Object.assign(quote, { app, config });
 }
 
 const product = (id, quantity = 1, source = 'demo') => ({ id, quantity, source });
@@ -97,7 +98,7 @@ test('checkout is unavailable without merchant configuration', async t => {
 
 test('an order reserves stock once and is visible only to the account that placed it', async t => {
   const quote = storefront(t);
-  const { app } = quote;
+  const { app, config } = quote;
   const origin = testConfig.publicOrigin;
   async function customer(email) {
     const response = await app.inject({
@@ -105,10 +106,12 @@ test('an order reserves stock once and is visible only to the account that place
       payload: { email, displayName: 'Customer', password: 'Selected password 42' },
     });
     assert.equal(response.statusCode, 201);
-    return response.headers['set-cookie'].split(';')[0];
+    return { id: response.json().user.id, cookie: response.headers['set-cookie'].split(';')[0] };
   }
-  const buyer = await customer('owner@example.test');
-  const other = await customer('other@example.test');
+  const { cookie: buyer } = await customer('owner@example.test');
+  const { cookie: other } = await customer('other@example.test');
+  const operator = await customer('operator@example.test');
+  config.orderOperatorActorId = operator.id;
   const items = [product(1, 2)];
   const payload = { items, deliveryId: 'courier', postalCode: '101000', address: 'Example Street 12',
     recipient: 'Customer', phone: '+70000000000', payment: 'card_on_delivery',
@@ -132,4 +135,14 @@ test('an order reserves stock once and is visible only to the account that place
   assert.equal((await list(buyer)).json().orders.length, 1);
   assert.deepEqual((await list(other)).json().orders, []);
   assert.equal((await app.inject({ url: '/api/v1/orders/' + order.id, headers: { cookie: other } })).statusCode, 404);
+  assert.equal((await app.inject({ url: '/api/v1/operator/orders', headers: { cookie: buyer } })).statusCode, 403);
+  const orderQueue = await app.inject({ url: '/api/v1/operator/orders', headers: { cookie: operator.cookie } });
+  assert.equal(orderQueue.json().orders[0].id, order.id);
+  const update = (action, cookie) => app.inject({ method: 'PATCH', url: '/api/v1/operator/orders/' + order.id,
+    headers: { origin, cookie }, payload: { action } });
+  assert.equal((await update('ready', buyer)).statusCode, 403);
+  assert.equal((await update('deliver', operator.cookie)).statusCode, 409);
+  assert.equal((await update('ready', operator.cookie)).json().status, 'shipped');
+  assert.equal((await update('deliver', operator.cookie)).json().status, 'delivered');
+  assert.equal((await list(buyer)).json().orders[0].status, 'delivered');
 });

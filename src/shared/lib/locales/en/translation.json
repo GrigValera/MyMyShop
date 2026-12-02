@@ -239,6 +239,7 @@
   "writeSupport": "Open seller contacts"
 },
 "account": {
+    "manageOrders": "Manage orders",
   "title": "My Account",
   "purchases": "My purchases",
   "accountGroup": "Account",
@@ -298,6 +299,7 @@
   "demoNotice": "The name persists across reloads. The photo lasts only in this tab. Order history is sample data, not this account's purchases."
 },
 "orders": {
+    "operator": {"ready": "Mark ready for pickup", "ship": "Mark as shipped", "deliver": "Mark as received"},
     "paymentStatus": {"sandbox_pending": "Awaiting payment", "sandbox_declined": "Payment declined", "sandbox_paid": "Test payment confirmed", "payment_cancelled": "Payment cancelled", "payment_expired": "Payment expired"},
     "onlinePayment": {"title": "Order payment", "testNote": "This test payment requires no card details and makes no charge.", "pay": "Confirm test payment", "testDecline": "Try a decline", "cancel": "Cancel order", "back": "Back to order", "resume": "Resume payment", "declined": "Payment declined. You can retry or cancel the order.", "unavailable": "The action could not be completed. Check your order status."},
     "orderPlaced": "Order received",
@@ -325,6 +327,8 @@
   "deliveryMethod": "Delivery method",
   "paymentTitle": "Payment method",
   "status": {
+    "ready_for_pickup": "Ready for pickup",
+    "shipped": "Shipped",
     "awaiting_payment": "Awaiting payment",
     "processing": "Processing",
     "delivered": "Delivered",

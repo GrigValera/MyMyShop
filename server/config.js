@@ -59,5 +59,6 @@ export function loadConfig(env = process.env) {
     checkoutCatalogPath: env.CHECKOUT_CATALOG_PATH,
     enableCustomerOrders: env.ENABLE_CUSTOMER_ORDERS === 'true',
     enableSandboxPayment: env.ENABLE_SANDBOX_PAYMENT === 'true',
+    orderOperatorActorId: env.ORDER_OPERATOR_ACTOR_ID,
   });
 }

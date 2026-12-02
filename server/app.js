@@ -88,8 +88,9 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     return config.appEnv === 'production' ? null : row;
   }
   function sessionBody(row) {
+    const id = row.actor_id ?? row.actorId;
     return { status: 'authenticated', user: { id: row.actor_id ?? row.actorId, name: row.display_name ?? row.name }, mode: row.kind, expiresAt: row.expires_at ?? row.expiresAt,
-      capabilities };
+      capabilities: config.orderOperatorActorId === id && row.kind === 'customer' ? { ...capabilities, manageOrders: true } : capabilities };
   }
   function startSession(request, reply, actorId) {
     const row = sessionService.start(actorId, readSessionCookie(request.headers.cookie, config));
@@ -156,6 +157,25 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     if (!actorId) return reply;
     if (!onlineEnabled) return sendError(reply, 403, 'forbidden', request.id);
     const result = orders.pay(actorId, request.params.id, request.body.outcome);
+    if (result.code) return sendError(reply, result.code === 'not_found' ? 404 : 409, result.code, request.id);
+    return result.order;
+  });
+  function requireOperator(request, reply) {
+    const actorId = requireCustomer(request, reply);
+    if (!actorId) return false;
+    if (actorId === config.orderOperatorActorId) return true;
+    sendError(reply, 403, 'forbidden', request.id);
+    return false;
+  }
+  app.get('/api/v1/operator/orders', (request, reply) => (
+    requireOperator(request, reply) ? { orders: orders.listForOperator() } : reply
+  ));
+  app.patch('/api/v1/operator/orders/:id', { schema: { body: {
+    type: 'object', required: ['action'], additionalProperties: false,
+    properties: { action: { enum: ['ready', 'deliver'] } },
+  } } }, (request, reply) => {
+    if (!requireOrigin(request, reply) || !requireOperator(request, reply)) return reply;
+    const result = orders.fulfill(request.params.id, request.body.action);
     if (result.code) return sendError(reply, result.code === 'not_found' ? 404 : 409, result.code, request.id);
     return result.order;
   });
