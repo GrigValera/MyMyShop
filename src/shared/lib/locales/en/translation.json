@@ -197,20 +197,11 @@
     "additionalText": "Free delivery on orders over $50. Order tracking is available in your personal account."
   },
   "contact": {
-  "title": "Contact Us",
-  "sendMessage": "Send Message",
-  "name": "Name",
-  "email": "Email",
-  "message": "Message",
-  "send": "Send",
-  "success": "Message sent!",
-  "contactInfo": "Contact Information",
-  "workHours": "Working Hours",
-  "chatBot": "Chat Bot",
-  "monFri": "Mon-Fri: 9:00 - 18:00",
-  "sat": "Sat: 10:00 - 16:00",
-  "sun": "Sun: Closed"
-},
+    "title": "Contact Us",
+    "contactInfo": "Contact Information",
+    "seller": "Seller",
+    "emailHelp": "Email us with questions about products, orders or delivery."
+  },
   "button": {
     "back": "Back"
   },
