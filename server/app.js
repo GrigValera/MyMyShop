@@ -12,6 +12,7 @@ import { createCustomerIdentity } from './auth/customerIdentity.js';
 import { calculateQuote, loadCheckoutCatalog, quoteSchema } from './checkout/quote.js';
 import { createOrderRepository, orderSchema } from './checkout/orders.js';
 import { createCustomerTools } from './profile/customerTools.js';
+import { avatarSchema, createCustomerAvatars, decodeAvatar } from './profile/customerAvatar.js';
 
 const errorMessages = {
   validation: 'Invalid request',
@@ -52,6 +53,7 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
   const onlineEnabled = config.enableSandboxPayment === true && config.appEnv !== 'production';
   const orders = createOrderRepository(db, checkoutCatalog, onlineEnabled);
   const customerTools = createCustomerTools(db, orders);
+  const customerAvatars = createCustomerAvatars(db);
   const ordersEnabled = Boolean(config.enableCustomerOrders && checkoutCatalog);
   const demoEnabled = config.enableDemoSignIn && ['development', 'test', 'demo'].includes(config.appEnv);
   const customerEnabled = config.enableCustomerSignIn === true;
@@ -313,11 +315,12 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     type: 'object',
     additionalProperties: false,
     required: ['displayName'],
-    properties: { displayName: { type: 'string', minLength: 1, maxLength: 80, pattern: '\\S' } },
+    properties: { displayName: { type: 'string', minLength: 1, maxLength: 80, pattern: '\\S' }, avatar: avatarSchema },
   };
   const meOptions = { preHandler: (request, reply, done) => {
     reply.header('Cache-Control', 'no-store');
     const session = sessionFromRequest(request);
+    request.actorKind = session?.kind ?? null;
     const hasSessionCookie = request.headers.cookie?.split(';').some(part => part.trim().startsWith(`${cookieName(config)}=`));
     request.actorId = session?.actor_id ?? (!hasSessionCookie ? resolveActor(request, config) : null);
     if (!request.actorId) return sendError(reply, 401, 'unauthorized', request.id);
@@ -325,11 +328,31 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     done();
   } };
 
-  app.get('/api/v1/me', meOptions, request => profileService.get(request.actorId));
+  function showProfile(request, profile) {
+    return request.actorKind === 'customer' ? { ...profile, avatarUrl: customerAvatars.url(request.actorId) } : profile;
+  }
+  app.get('/api/v1/me', meOptions, request => showProfile(request, profileService.get(request.actorId)));
+  app.get('/api/v1/me/avatar', meOptions, (request, reply) => {
+    const avatar = request.actorKind === 'customer' && customerAvatars.get(request.actorId);
+    return avatar ? reply.type(avatar.mime).send(avatar.content) : sendError(reply, 404, 'not_found', request.id);
+  });
+  const updateProfile = db.transaction((id, name, avatar, content) => {
+    const profile = profileService.update(id, name);
+    if (avatar === null) customerAvatars.remove(id);
+    else if (avatar) customerAvatars.save(id, avatar.mime, content);
+    return profile;
+  });
   app.patch('/api/v1/me', {
     ...meOptions,
+    bodyLimit: 3 * 1024 * 1024,
     schema: { body: profileSchema },
-  }, request => profileService.update(request.actorId, request.body.displayName.trim()));
+  }, (request, reply) => {
+    const { displayName, avatar } = request.body;
+    if (avatar !== undefined && request.actorKind !== 'customer') return sendError(reply, 400, 'validation', request.id);
+    const content = avatar && decodeAvatar(avatar);
+    if (avatar && !content) return sendError(reply, 400, 'validation', request.id);
+    return showProfile(request, updateProfile(request.actorId, displayName.trim(), avatar, content));
+  });
 
   return app;
 }

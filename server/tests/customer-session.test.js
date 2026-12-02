@@ -45,6 +45,19 @@ test('a customer can register, use the profile, sign out and sign in after resta
     assert.equal(loggedIn.json().user.id, created.json().user.id);
     assert.equal((await next.inject({ method: 'GET', url: '/api/v1/session', headers: { cookie: cookie(loggedIn) } })).json().mode, 'customer');
     const own = { ...headers, cookie: cookie(loggedIn) };
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==';
+    const patchPhoto = avatar => next.inject({ method: 'PATCH', url: '/api/v1/me', headers: own,
+      payload: { displayName: 'Покупатель', avatar } });
+    assert.equal((await patchPhoto({ mime: 'image/jpeg', base64: png })).statusCode, 400);
+    const withPhoto = await patchPhoto({ mime: 'image/png', base64: png });
+    assert.equal(withPhoto.statusCode, 200);
+    const photoPath = withPhoto.json().avatarUrl;
+    assert.equal((await next.inject({ url: photoPath })).statusCode, 401);
+    const photo = await next.inject({ url: photoPath, headers: own });
+    assert.equal(photo.headers['content-type'], 'image/png');
+    assert.equal(photo.rawPayload.toString('base64'), png);
+    assert.equal((await patchPhoto(null)).json().avatarUrl, null);
+    assert.equal((await next.inject({ url: photoPath, headers: own })).statusCode, 404);
     const addressRoute = '/api/v1/customer/addresses';
     const address = await next.inject({ method: 'POST', url: addressRoute, headers: own,
       payload: { city: 'Москва', street: 'Example Street 10' } });

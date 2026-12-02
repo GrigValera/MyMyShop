@@ -17,7 +17,7 @@ export const sessionService = {
     try {
       const result = await adapter.restore();
       if (result.status === 'anonymous') httpAccountAdapter.reset();
-      else httpAccountAdapter.setIdentity(result.user);
+      else httpAccountAdapter.setIdentity(result.user, result.mode);
       return result;
     } catch { return unavailable(); }
   },
@@ -27,7 +27,7 @@ export const sessionService = {
       const result = await adapter[action](credentials);
       if (result.status !== 'authenticated') return result;
       httpAccountAdapter.reset();
-      httpAccountAdapter.setIdentity(result.user);
+      httpAccountAdapter.setIdentity(result.user, result.mode);
       return result;
     } catch { return unavailable(); }
   },

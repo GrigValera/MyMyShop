@@ -269,6 +269,7 @@
   "chooseAvatar": "Добавить фото",
   "changeAvatar": "Изменить фото",
   "selectedAvatar": "Выбрано: {{name}}",
+  "customerAvatarHelp": "JPEG, PNG или WebP · до 2 МиБ.",
   "avatarHelp": "JPEG, PNG или WebP · до 2 МиБ. Фото сохраняется только до обновления страницы.",
   "removeAvatar": "Удалить фото",
   "save": "Сохранить изменения",

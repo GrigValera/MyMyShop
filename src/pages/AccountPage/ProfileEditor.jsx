@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useBlocker } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { accountService } from '../../features/account/api/accountService';
@@ -10,6 +11,7 @@ import styles from './AccountPage.module.css';
 
 export default function ProfileEditor() {
   const { t } = useTranslation();
+  const customer = useSelector(state => state.auth.mode === 'customer');
   const sharedProfile = useAccountProfile();
   const [load, setLoad] = useState({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -150,7 +152,7 @@ export default function ProfileEditor() {
             <input ref={fileInput} className={styles.fileInput} id="profile-avatar" type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseFile} disabled={saveStatus === 'saving'} aria-describedby={`avatar-help${file ? ' avatar-pending' : ''}${fileError ? ' avatar-error' : ''}`} />
             <label className={styles.fileTrigger} htmlFor="profile-avatar">{t(hasAvatar ? 'account.changeAvatar' : 'account.chooseAvatar')}</label>
             {file && <p id="avatar-pending" className={styles.pendingFile} role="status">{t('account.selectedAvatar', { name: file.name })}</p>}
-            <p id="avatar-help" className={styles.help}>{t('account.avatarHelp')}</p>
+            <p id="avatar-help" className={styles.help}>{t(customer ? 'account.customerAvatarHelp' : 'account.avatarHelp')}</p>
             {fileError && <p id="avatar-error" className={styles.error} role="alert">{t(`account.${fileError}`)}</p>}
             {hasAvatar && <Button variant="secondary" onClick={() => { revokePreview(); setFile(null); setRemoveAvatar(true); setFileError(null); }}>{t('account.removeAvatar')}</Button>}
           </div>

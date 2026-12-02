@@ -2,8 +2,10 @@ import { getInitials } from '../model/profileValidation';
 
 let profile = Object.freeze({ id: null, displayName: 'Demo User', email: '', initials: 'DU', avatarUrl: null });
 const listeners = new Set();
+let customer = false;
 function publish(dto) {
-  profile = Object.freeze({ ...profile, id: dto.actorId, displayName: dto.displayName ?? 'Demo User', initials: getInitials(dto.displayName ?? 'Demo User') });
+  profile = Object.freeze({ ...profile, id: dto.actorId, displayName: dto.displayName ?? 'Demo User', initials: getInitials(dto.displayName ?? 'Demo User'),
+    ...('avatarUrl' in dto && { avatarUrl: dto.avatarUrl }) });
   listeners.forEach(listener => listener());
   return profile;
 }
@@ -16,11 +18,20 @@ async function request(method, body) {
   if (!response.ok) throw new Error('profile unavailable');
   return publish(await response.json());
 }
+function encodePhoto(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => resolve({ mime: file.type, base64: reader.result.split(',')[1] });
+    reader.readAsDataURL(file);
+  });
+}
 export const httpAccountAdapter = {
   getSnapshot: () => profile,
-  setIdentity(user) { publish({ actorId: user.id, displayName: user.name }); },
+  setIdentity(user, mode) { customer = mode === 'customer'; publish({ actorId: user.id, displayName: user.name }); },
   subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
   reset() {
+    customer = false;
     if (profile.avatarUrl) URL.revokeObjectURL(profile.avatarUrl);
     profile = Object.freeze({ id: null, displayName: 'Demo User', email: '', initials: 'DU', avatarUrl: null });
     listeners.forEach(listener => listener());
@@ -28,6 +39,10 @@ export const httpAccountAdapter = {
   getOverview: () => request('GET'),
   getProfile: () => request('GET'),
   async updateProfile({ displayName, avatarFile, removeAvatar }) {
+    if (customer) {
+      const avatar = avatarFile ? await encodePhoto(avatarFile) : removeAvatar ? null : undefined;
+      return request('PATCH', { displayName, avatar });
+    }
     const previousUrl = profile.avatarUrl;
     const updated = await request('PATCH', { displayName });
     const avatarUrl = avatarFile ? URL.createObjectURL(avatarFile) : removeAvatar ? null : previousUrl;
