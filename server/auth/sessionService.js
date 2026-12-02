@@ -17,7 +17,7 @@ export function createSessionService(repository, now = () => Date.now()) {
       const expiresAt = new Date(now() + ttlMs).toISOString();
       repository.createForActor(actorId, hash(token), createdAt, expiresAt, previousToken ? hash(previousToken) : null);
       const row = repository.find(hash(token));
-      return { token, actorId, expiresAt, name: row.display_name };
+      return { token, actorId, expiresAt, name: row.display_name, kind: row.kind };
     },
     end(token) { if (token) repository.remove(hash(token)); },
   };

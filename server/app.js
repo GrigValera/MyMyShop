@@ -8,6 +8,7 @@ import { readSessionCookie, sessionCookie, cookieName } from './auth/cookie.js';
 import { createSessionRepository } from './auth/sessionRepository.js';
 import { createSessionService } from './auth/sessionService.js';
 import { createDemoIdentityVerifier } from './auth/demoIdentityVerifier.js';
+import { createCustomerIdentity } from './auth/customerIdentity.js';
 
 const errorMessages = {
   validation: 'Invalid request',
@@ -18,6 +19,12 @@ const errorMessages = {
   internal: 'Internal server error',
   forbidden: 'Operation is not available',
   invalid_credentials: 'Invalid credentials',
+  rate_limit: 'Please try again later',
+};
+
+const credentialProperties = {
+  email: { type: 'string', minLength: 3, maxLength: 254, pattern: '^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$' },
+  password: { type: 'string', minLength: 1, maxLength: 128 },
 };
 
 function sendError(reply, status, code, requestId) {
@@ -36,6 +43,30 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
   const profileService = createProfileService(createProfileRepository(db));
   const sessionService = createSessionService(createSessionRepository(db));
   const verifyDemoIdentity = createDemoIdentityVerifier(db);
+  const customerIdentity = createCustomerIdentity(db);
+  const demoEnabled = config.enableDemoSignIn && ['development', 'test', 'demo'].includes(config.appEnv);
+  const customerEnabled = config.enableCustomerSignIn === true;
+  const capabilities = { demoSignIn: config.enableDemoSignIn, ...(customerEnabled ? { customerSignIn: true } : {}) };
+  const attempts = new Map();
+  const attemptWindow = 60_000;
+  let lastCleanup = 0;
+
+  function allowCustomerAttempt(ip) {
+    const now = Date.now();
+    if (now - lastCleanup >= attemptWindow) {
+      for (const [key, attempt] of attempts) if (attempt.until <= now) attempts.delete(key);
+      lastCleanup = now;
+    }
+    const prior = attempts.get(ip);
+    if (prior?.until > now) {
+      if (prior.count >= 10) return false;
+      prior.count += 1;
+      return true;
+    }
+    if (attempts.size >= 10_000 && !prior) return false;
+    attempts.set(ip, { count: 1, until: now + attemptWindow });
+    return true;
+  }
 
   function requireOrigin(request, reply) {
     if (request.headers.origin !== config.publicOrigin) {
@@ -45,12 +76,18 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     return true;
   }
   function sessionFromRequest(request) {
-    if (config.appEnv === 'production') return null;
-    return sessionService.find(readSessionCookie(request.headers.cookie, config));
+    const row = sessionService.find(readSessionCookie(request.headers.cookie, config));
+    if (row?.kind === 'customer') return customerEnabled ? row : null;
+    return config.appEnv === 'production' ? null : row;
   }
   function sessionBody(row) {
-    return { status: 'authenticated', user: { id: row.actor_id ?? row.actorId, name: row.display_name ?? row.name }, mode: 'demo', expiresAt: row.expires_at ?? row.expiresAt,
-      capabilities: { demoSignIn: config.enableDemoSignIn } };
+    return { status: 'authenticated', user: { id: row.actor_id ?? row.actorId, name: row.display_name ?? row.name }, mode: row.kind, expiresAt: row.expires_at ?? row.expiresAt,
+      capabilities };
+  }
+  function startSession(request, reply, actorId) {
+    const row = sessionService.start(actorId, readSessionCookie(request.headers.cookie, config));
+    reply.header('Set-Cookie', sessionCookie(config, row.token));
+    return reply.code(201).send(sessionBody(row));
   }
 
   app.addHook('onRequest', (request, reply, done) => {
@@ -92,19 +129,33 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
 
   app.post('/api/v1/session', { schema: { body: {
     type: 'object', additionalProperties: false, required: ['email', 'password'],
+    properties: credentialProperties,
+  } } }, async (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    if (!requireOrigin(request, reply)) return reply;
+    if (!customerEnabled && !demoEnabled) return sendError(reply, 403, 'forbidden', request.id);
+    if (customerEnabled && !allowCustomerAttempt(request.ip)) return sendError(reply, 429, 'rate_limit', request.id);
+    const customerId = customerEnabled ? await customerIdentity.verify(request.body) : null;
+    const actorId = customerId ?? (demoEnabled ? await verifyDemoIdentity(request.body) : null);
+    if (!actorId) return sendError(reply, 401, 'invalid_credentials', request.id);
+    return startSession(request, reply, actorId);
+  });
+
+  app.post('/api/v1/customers', { schema: { body: {
+    type: 'object', additionalProperties: false, required: ['email', 'password', 'displayName'],
     properties: {
-      email: { type: 'string', minLength: 3, maxLength: 254, pattern: '^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$' },
-      password: { type: 'string', minLength: 1, maxLength: 128 },
+      ...credentialProperties,
+      password: { ...credentialProperties.password, minLength: 12 },
+      displayName: { type: 'string', minLength: 1, maxLength: 80, pattern: '\\S' },
     },
   } } }, async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
     if (!requireOrigin(request, reply)) return reply;
-    if (!config.enableDemoSignIn || !['development', 'test', 'demo'].includes(config.appEnv)) return sendError(reply, 403, 'forbidden', request.id);
-    const actorId = await verifyDemoIdentity(request.body);
-    if (!actorId) return sendError(reply, 401, 'invalid_credentials', request.id);
-    const row = sessionService.start(actorId, readSessionCookie(request.headers.cookie, config));
-    reply.header('Set-Cookie', sessionCookie(config, row.token));
-    return reply.code(201).send(sessionBody(row));
+    if (!customerEnabled) return sendError(reply, 403, 'forbidden', request.id);
+    if (!allowCustomerAttempt(request.ip)) return sendError(reply, 429, 'rate_limit', request.id);
+    const actorId = await customerIdentity.register(request.body);
+    if (!actorId) return sendError(reply, 409, 'conflict', request.id);
+    return startSession(request, reply, actorId);
   });
 
   app.get('/api/v1/session', (request, reply) => {
@@ -112,7 +163,7 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     const row = sessionFromRequest(request);
     if (row) return sessionBody(row);
     if (request.headers.cookie?.split(';').some(part => part.trim().startsWith(`${cookieName(config)}=`))) reply.header('Set-Cookie', sessionCookie(config));
-    return { status: 'anonymous', user: null, capabilities: { demoSignIn: config.enableDemoSignIn } };
+    return { status: 'anonymous', user: null, capabilities };
   });
 
   app.delete('/api/v1/session', (request, reply) => {

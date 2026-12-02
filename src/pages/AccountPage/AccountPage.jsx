@@ -18,6 +18,7 @@ function DestinationRow({ to, label, detail }) {
 
 export default function AccountPage() {
   const { t } = useTranslation();
+  const customer = useSelector((state) => state.auth.mode === 'customer');
   const cartCount = useSelector((state) => state.cart.items.reduce((sum, item) => sum + item.quantity, 0));
   const profile = useAccountProfile();
   const [overview, setOverview] = useState({ status: 'loading' });
@@ -52,8 +53,8 @@ export default function AccountPage() {
         <div className={styles.identityRow}>
           <AccountAvatar profile={profile} />
           <div className={styles.identityText}>
-            <div className={styles.identityHeading}><h2 id="profile-summary-title">{profile.displayName}</h2><span className={styles.badge}>{t('account.demoBadge')}</span></div>
-            <p>{t('auth.demoRefresh')}</p>
+            <div className={styles.identityHeading}><h2 id="profile-summary-title">{profile.displayName}</h2>{!customer && <span className={styles.badge}>{t('account.demoBadge')}</span>}</div>
+            {!customer && <p>{t('auth.demoRefresh')}</p>}
           </div>
         </div>
         <Link to="/account/profile" className={styles.editProfileLink}>{t('account.editProfile')}</Link>
@@ -75,7 +76,7 @@ export default function AccountPage() {
           <DestinationRow to="/account/settings" label={t('account.settings')} />
         </nav>
       </section>
-      <p className={styles.demoNote}>{t('account.demoNotice')}</p>
+      {!customer && <p className={styles.demoNote}>{t('account.demoNotice')}</p>}
     </div>}
   </div>;
 }

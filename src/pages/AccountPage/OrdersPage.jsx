@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { orderService } from '../../features/orders/api/orderService';
 import { countOrderItems, formatOrderDate, formatOrderMoney } from '../../features/orders/model/orderPresentation';
@@ -8,20 +9,21 @@ import styles from './OrdersPage.module.css';
 
 export default function OrdersPage() {
   const { t, i18n } = useTranslation();
+  const customer = useSelector((state) => state.auth.mode === 'customer');
   const [result, setResult] = useState({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => { setResult({ status: 'loading' }); setAttempt((value) => value + 1); }, []);
 
   useEffect(() => {
     let active = true;
-    orderService.listOrders().then((value) => { if (active) setResult(value); });
+    orderService.listOrders(customer).then((value) => { if (active) setResult(value); });
     return () => { active = false; };
-  }, [attempt]);
+  }, [attempt, customer]);
 
   return <div className={styles.page}>
     <header className={styles.pageHeader}>
       <h1>{t('account.orders')}</h1>
-      <p className={styles.demoLabel}>{t('orders.demoLabel')}</p>
+      {!customer && <p className={styles.demoLabel}>{t('orders.demoLabel')}</p>}
     </header>
     {result.status === 'loading' && <p role="status">{t('orders.loading')}</p>}
     {result.status === 'error' && <div className={styles.state} role="alert">

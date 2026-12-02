@@ -24,6 +24,9 @@ export function loadConfig(env = process.env) {
   const demoFlag = env.ENABLE_DEMO_SIGN_IN ?? 'false';
   if (!['true', 'false'].includes(demoFlag)) throw new Error('Invalid ENABLE_DEMO_SIGN_IN');
   const enableDemoSignIn = demoFlag === 'true';
+  const customerFlag = env.ENABLE_CUSTOMER_SIGN_IN ?? 'false';
+  if (!['true', 'false'].includes(customerFlag)) throw new Error('Invalid ENABLE_CUSTOMER_SIGN_IN');
+  const enableCustomerSignIn = customerFlag === 'true';
   if (enableDemoSignIn && !['development', 'test', 'demo'].includes(appEnv)) throw new Error('Demo sign-in is forbidden in this APP_ENV');
   if (enableTestActor && !['development', 'test'].includes(appEnv)) {
     throw new Error('Test actor is forbidden in this APP_ENV');
@@ -52,6 +55,6 @@ export function loadConfig(env = process.env) {
 
   return Object.freeze({
     appEnv, host, port: Number(rawPort), logLevel, enableTestActor,
-    databasePath: path.resolve(databasePath), publicOrigin, enableDemoSignIn,
+    databasePath: path.resolve(databasePath), publicOrigin, enableDemoSignIn, enableCustomerSignIn,
   });
 }

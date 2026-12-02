@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { orderService } from '../../features/orders/api/orderService';
 import { formatOrderDate, formatOrderMoney, orderSnapshotLabel } from '../../features/orders/model/orderPresentation';
@@ -8,6 +9,7 @@ import styles from './OrdersPage.module.css';
 
 export default function OrderDetailsPage() {
   const { orderId } = useParams();
+  const customer = useSelector((state) => state.auth.mode === 'customer');
   const { t, i18n } = useTranslation();
   const [result, setResult] = useState({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -15,9 +17,9 @@ export default function OrderDetailsPage() {
 
   useEffect(() => {
     let active = true;
-    orderService.getOrder(orderId).then((value) => { if (active) setResult(value); });
+    orderService.getOrder(orderId, customer).then((value) => { if (active) setResult(value); });
     return () => { active = false; };
-  }, [orderId, attempt]);
+  }, [orderId, attempt, customer]);
 
   if (result.status === 'loading') return <p role="status">{t('orders.loading')}</p>;
   if (result.status === 'error') return <div className={styles.state} role="alert">

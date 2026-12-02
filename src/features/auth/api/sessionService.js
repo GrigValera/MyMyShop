@@ -21,10 +21,10 @@ export const sessionService = {
       return result;
     } catch { return unavailable(); }
   },
-  async startSession(credentials) {
+  async startSession(credentials, action = 'start') {
     cleanupBrowserCredentials();
     try {
-      const result = await adapter.start(credentials);
+      const result = await adapter[action](credentials);
       if (result.status !== 'authenticated') return result;
       httpAccountAdapter.reset();
       httpAccountAdapter.setIdentity(result.user);

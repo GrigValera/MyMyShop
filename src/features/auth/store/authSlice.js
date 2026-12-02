@@ -13,18 +13,19 @@ export const selectSessionStatus = (state) => state.auth.status;
 export const selectHasSession = (state) => selectSessionStatus(state) === 'authenticated';
 export const selectSessionUser = (state) => state.auth.user;
 export const selectCanDemoSignIn = (state) => state.auth.canDemoSignIn;
+export const selectCanCustomerSignIn = (state) => state.auth.canCustomerSignIn;
 
-export const startSession = credentials => async (dispatch) => {
-  const session = await sessionService.startSession(credentials);
+export const startSession = (credentials, action) => async (dispatch) => {
+  const session = await sessionService.startSession(credentials, action);
   if (session.status === 'authenticated') dispatch(authSlice.actions.sessionChanged(session));
   return session;
 };
 let logoutInFlight = null;
 export const logout = () => (dispatch, getState) => {
   if (logoutInFlight) return logoutInFlight;
-  const canDemoSignIn = getState().auth.canDemoSignIn;
+  const { canDemoSignIn, canCustomerSignIn } = getState().auth;
   logoutInFlight = sessionService.endSession().then(result => {
-    if (result.status === 'anonymous') dispatch(authSlice.actions.sessionChanged({ ...result, canDemoSignIn }));
+    if (result.status === 'anonymous') dispatch(authSlice.actions.sessionChanged({ ...result, canDemoSignIn, canCustomerSignIn }));
     return result;
   }).finally(() => { logoutInFlight = null; });
   return logoutInFlight;

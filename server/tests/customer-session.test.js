@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { buildApp } from '../app.js';
+import { openDatabase } from '../db/connection.js';
+import { temporaryDatabase, testConfig } from './helpers.js';
+
+const config = { ...testConfig, appEnv: 'production', publicOrigin: 'https://shop.example',
+  enableDemoSignIn: false, enableTestActor: false, enableCustomerSignIn: true };
+const headers = { origin: config.publicOrigin };
+const credentials = { email: 'buyer@example.test', password: 'Selected password 42' };
+const cookie = response => response.headers['set-cookie'].split(';')[0];
+
+test('a customer can register, use the profile, sign out and sign in after restart', async t => {
+  const { db, databasePath } = temporaryDatabase(t);
+  const app = buildApp({ config, db, logger: false });
+  t.after(() => app.close());
+  const register = (payload, requestHeaders = headers) => app.inject({
+    method: 'POST', url: '/api/v1/customers', headers: requestHeaders, payload,
+  });
+  const payload = { ...credentials, displayName: 'Покупатель' };
+  assert.equal((await register(payload, { origin: 'https://other.example' })).statusCode, 403);
+  assert.equal((await register({ ...payload, password: 'short' })).statusCode, 400);
+  const created = await register(payload);
+  assert.equal(created.statusCode, 201);
+  assert.equal(created.json().mode, 'customer');
+  assert.match(created.headers['set-cookie'], /HttpOnly; SameSite=Lax; Secure/);
+  assert.equal((await register({ ...payload, email: credentials.email.toUpperCase() })).statusCode, 409);
+  const stored = db.prepare('SELECT password_salt, password_hash FROM customer_identities').get();
+  assert.match(stored.password_hash, /^[0-9a-f]{128}$/);
+  assert.match(stored.password_salt, /^[0-9a-f]{32}$/);
+  const profile = await app.inject({ method: 'GET', url: '/api/v1/me', headers: { cookie: cookie(created) } });
+  assert.equal(profile.json().displayName, payload.displayName);
+  const logout = await app.inject({ method: 'DELETE', url: '/api/v1/session', headers: { ...headers, cookie: cookie(created) } });
+  assert.equal(logout.statusCode, 204);
+  assert.equal((await app.inject({ method: 'GET', url: '/api/v1/me', headers: { cookie: cookie(created) } })).statusCode, 401);
+  await app.close();
+  db.close();
+  const reopened = openDatabase(databasePath);
+  const next = buildApp({ config, db: reopened, logger: false });
+  try {
+    const login = payload => next.inject({ method: 'POST', url: '/api/v1/session', headers, payload });
+    assert.equal((await login({ ...credentials, password: 'wrong' })).statusCode, 401);
+    assert.equal((await login({ email: 'demo@mymyshop.dev', password: 'DemoShop-2026!' })).statusCode, 401);
+    const loggedIn = await login(credentials);
+    assert.equal(loggedIn.json().user.id, created.json().user.id);
+    assert.equal((await next.inject({ method: 'GET', url: '/api/v1/session', headers: { cookie: cookie(loggedIn) } })).json().mode, 'customer');
+  } finally {
+    await next.close();
+    reopened.close();
+  }
+});
