@@ -17,7 +17,7 @@ export default function CheckoutPage() {
   const cartItems = useSelector((state) => state.cart.items);
   const customer = useSelector((state) => state.auth.mode === 'customer');
   const preview = checkoutService.preview(cartItems);
-  const [request, setRequest] = useState({ postalCode: '' });
+  const [request, setRequest] = useState({ city: '' });
   const [result, setResult] = useState(null);
   const [deliveryId, setDeliveryId] = useState('');
   const [orderStatus, setOrderStatus] = useState('');
@@ -26,7 +26,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!cartItems.length) return;
     const controller = new AbortController();
-    checkoutService.quote(cartItems, request.postalCode, controller.signal).then(quote => {
+    checkoutService.quote(cartItems, request.city, controller.signal).then(quote => {
       if (!controller.signal.aborted) setResult({ items: cartItems, request, quote });
     }).catch(() => {
       if (!controller.signal.aborted) setResult({ items: cartItems, request, quote: { status: 'unavailable' } });
@@ -71,14 +71,14 @@ export default function CheckoutPage() {
     const money = new Intl.NumberFormat(i18n.language, { style: 'currency', currency: current.currency });
     const format = minor => money.format(minor / 100);
     const selected = current.delivery.find(method => method.id === deliveryId);
-    const courierAvailable = current.delivery.some(method => method.type === 'courier');
+    const deliveryAvailable = current.delivery.length > 0;
     async function placeOrder(event) {
       event.preventDefault();
       if (!selected || pending.current) return;
       const input = Object.fromEntries(new FormData(event.currentTarget));
       const options = {
         ...input, deliveryId, expectedTotalMinor: selected.totalMinor,
-        ...(request.postalCode ? { postalCode: request.postalCode } : {}),
+        ...(request.city ? { city: request.city } : {}),
       };
       const key = JSON.stringify({ items: cartItems, options });
       if (submission.current?.key !== key) submission.current = { key, id: crypto.randomUUID() };
@@ -104,23 +104,18 @@ export default function CheckoutPage() {
       <div className={styles.liveGrid}>
         <section className={styles.summary} aria-labelledby="delivery-heading">
           <h2 id="delivery-heading">{t('checkout.receiving')}</h2>
-          <form className={styles.postalForm} onSubmit={event => {
-            event.preventDefault();
-            const postalCode = new FormData(event.currentTarget).get('postalCode');
-            if (postalCode !== request.postalCode) {
+          {current.cities.length > 0 && <label className={styles.nameField}>
+            {t('checkout.city')}
+            <select value={request.city} onChange={event => {
               setDeliveryId('');
-              setRequest({ postalCode });
-            }
-          }}>
-            <label className={styles.nameField}>
-              {t('checkout.postalCode')}
-              <input name="postalCode" autoComplete="postal-code" inputMode="numeric"
-                pattern="[0-9]{6}" maxLength={6} required defaultValue={request.postalCode} />
-            </label>
-            <button type="submit" className={styles.confirm}>{t('checkout.checkDelivery')}</button>
-          </form>
-          {request.postalCode && !courierAvailable && <p role="status" className={styles.priceNote}>
-            {t('checkout.noCourier', { postalCode: request.postalCode })}
+              setRequest({ city: event.target.value });
+            }}>
+              <option value="">{t('checkout.chooseCity')}</option>
+              {current.cities.map(city => <option key={city} value={city}>{city}</option>)}
+            </select>
+          </label>}
+          {request.city && !deliveryAvailable && <p role="status" className={styles.priceNote}>
+            {t('checkout.cityUnavailable', { city: request.city })}
           </p>}
           {current.delivery.length > 0 && <fieldset className={styles.methods}>
             <legend>{t('checkout.chooseReceiving')}</legend>
@@ -128,7 +123,7 @@ export default function CheckoutPage() {
               <input type="radio" name="delivery" value={method.id} checked={deliveryId === method.id} onChange={() => setDeliveryId(method.id)} />
               <span>
                 <b>{method.label}</b>
-                <small>{method.type === 'pickup' ? method.address : t('checkout.deliveryPostal', { postalCode: request.postalCode })}</small>
+                <small>{method.type === 'pickup' ? method.address : request.city}</small>
                 <small>{method.daysMin === method.daysMax
                   ? t('checkout.deliveryDays', { count: method.daysMin })
                   : t('checkout.deliveryRange', { from: method.daysMin, to: method.daysMax })}</small>
@@ -173,7 +168,7 @@ export default function CheckoutPage() {
               {['stock', 'price_changed'].includes(orderStatus) && <button type="button" className={styles.confirm} onClick={() => {
                 setDeliveryId('');
                 setOrderStatus('');
-                setRequest({ postalCode: request.postalCode });
+                setRequest({ city: request.city });
               }}>{t('checkout.refreshQuote')}</button>}
             </div>}
             <button type="submit" className={styles.confirm} disabled={orderStatus === 'pending'}>{t(orderStatus === 'pending' ? 'checkout.placing' : 'checkout.placeOrder')}</button>

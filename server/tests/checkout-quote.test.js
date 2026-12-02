@@ -17,7 +17,7 @@ function storefront(t, configured = true) {
     ],
     delivery: [
       { id: 'counter', type: 'pickup', label: 'Pickup', address: 'Test location', priceMinor: 0, daysMin: 1, daysMax: 1 },
-      { id: 'courier', type: 'courier', label: 'Courier', postalPrefixes: ['101'], priceMinor: 25000, daysMin: 1, daysMax: 2 },
+      { id: 'courier', type: 'courier', label: 'Courier', postalPrefixes: ['101'], cities: ['Москва'], priceMinor: 25000, daysMin: 1, daysMax: 2 },
     ],
   }));
   const app = buildApp({ db, config: { ...testConfig, enableCustomerSignIn: true, enableCustomerOrders: true,
@@ -43,6 +43,8 @@ test('checkout ignores client prices and quotes only pickup or couriers serving 
   assert.deepEqual(data.delivery.map(method => [method.type, method.totalMinor]), [['pickup', 67900], ['courier', 92900]]);
   assert.deepEqual((await quote({ items, postalCode: '630000' })).json().delivery.map(method => method.type), ['pickup']);
   assert.deepEqual((await quote({ items })).json().delivery.map(method => method.type), ['pickup']);
+  assert.deepEqual((await quote({ items, city: 'Москва' })).json().delivery.map(method => method.type), ['pickup', 'courier']);
+  assert.deepEqual((await quote({ items, city: 'Казань' })).json().delivery.map(method => method.type), ['pickup']);
   assert.equal((await quote({ items: [{ ...product(1), price: 0.01 }] })).statusCode, 400);
   assert.equal((await quote({ items, postalCode: '101' })).statusCode, 400);
   assert.equal((await quote({ items }, 'https://other.example')).statusCode, 403);

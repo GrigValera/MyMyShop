@@ -83,6 +83,9 @@
     "viewCart": "View Cart"
   },
   "checkout": {
+    "city": "Delivery city",
+    "chooseCity": "Choose a city",
+    "cityUnavailable": "No delivery options are available for {{city}}.",
     "signInToOrder": "Sign in to place your order",
     "paymentMethod": "Payment method",
     "cardOnDelivery": "Card on delivery",
@@ -99,11 +102,7 @@
     "stockTitle": "Update your cart",
     "stockCount": "Available: {{count}}",
     "receiving": "Delivery and pickup",
-    "postalCode": "Postal code",
-    "checkDelivery": "Check delivery",
-    "noCourier": "Courier delivery is unavailable for {{postalCode}}.",
     "chooseReceiving": "Choose a delivery method",
-    "deliveryPostal": "Postal code {{postalCode}}",
     "deliveryDays": "Lead time: {{count}} days",
     "deliveryRange": "Lead time: {{from}}–{{to}} days",
     "finalTotal": "Final total",

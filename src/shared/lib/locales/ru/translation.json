@@ -83,6 +83,9 @@
     "viewCart": "Перейти в корзину"
   },
   "checkout": {
+    "city": "Город получения",
+    "chooseCity": "Выберите город",
+    "cityUnavailable": "В городе {{city}} сейчас нет способов получения.",
     "signInToOrder": "Войдите, чтобы оформить заказ",
     "paymentMethod": "Способ оплаты",
     "cardOnDelivery": "Картой при получении",
@@ -99,11 +102,7 @@
     "stockTitle": "Нужно обновить корзину",
     "stockCount": "Доступно: {{count}} шт.",
     "receiving": "Получение заказа",
-    "postalCode": "Почтовый индекс",
-    "checkDelivery": "Проверить доставку",
-    "noCourier": "Курьерская доставка для индекса {{postalCode}} недоступна.",
     "chooseReceiving": "Выберите способ получения",
-    "deliveryPostal": "Индекс {{postalCode}}",
     "deliveryDays": "Срок: {{count}} дн.",
     "deliveryRange": "Срок: {{from}}–{{to}} дн.",
     "finalTotal": "Итого к оплате",

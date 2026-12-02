@@ -27,10 +27,13 @@ export function loadCheckoutCatalog(path) {
         method.daysMin < 0 || method.daysMax < method.daysMin || method.daysMax > 365 ||
         !['pickup', 'courier'].includes(method.type)) throw new Error('Invalid checkout delivery method');
     if (method.type === 'pickup' && !text(method.address, 240)) throw new Error('Invalid pickup address');
-    if (method.type === 'courier' && (!Array.isArray(method.postalPrefixes) ||
-        !method.postalPrefixes.length || method.postalPrefixes.some(prefix => typeof prefix !== 'string' || !/^\d{2,6}$/.test(prefix)))) {
+    if (method.cities && (!Array.isArray(method.cities) || !method.cities.length ||
+        method.cities.some(city => !text(city, 80)))) throw new Error('Invalid delivery cities');
+    if (method.postalPrefixes && (!Array.isArray(method.postalPrefixes) || !method.postalPrefixes.length ||
+        method.postalPrefixes.some(prefix => typeof prefix !== 'string' || !/^\d{2,6}$/.test(prefix)))) {
       throw new Error('Invalid delivery coverage');
     }
+    if (method.type === 'courier' && !method.cities && !method.postalPrefixes) throw new Error('Invalid delivery coverage');
     methods.add(method.id);
   }
   return { currency: catalog.currency, products, delivery: catalog.delivery };
@@ -40,6 +43,7 @@ export const quoteSchema = {
   type: 'object', required: ['items'], additionalProperties: false,
   properties: {
     postalCode: { type: 'string', pattern: '^[0-9]{6}$' },
+    city: { type: 'string', minLength: 1, maxLength: 80 },
     items: {
       type: 'array', minItems: 1, maxItems: 100,
       items: {
@@ -54,7 +58,7 @@ export const quoteSchema = {
   },
 };
 
-export function calculateQuote(catalog, { items, postalCode }, reserved = () => 0) {
+export function calculateQuote(catalog, { items, postalCode, city }, reserved = () => 0) {
   const quantities = new Map();
   for (const item of items) {
     const key = productKey(item);
@@ -75,10 +79,14 @@ export function calculateQuote(catalog, { items, postalCode }, reserved = () => 
   if (unavailable.length) return { unavailable };
 
   const subtotalMinor = lines.reduce((sum, line) => sum + line.totalMinor, 0);
-  const delivery = catalog.delivery.filter(method => method.type === 'pickup' ||
-    (postalCode && method.postalPrefixes.some(prefix => postalCode.startsWith(prefix))))
+  const cities = [...new Set(catalog.delivery.flatMap(method => method.cities ?? []))];
+  const delivery = catalog.delivery.filter(method => {
+    if (city) return method.cities?.includes(city) ?? method.type === 'pickup';
+    if (method.type === 'pickup') return !method.cities;
+    return postalCode && method.postalPrefixes?.some(prefix => postalCode.startsWith(prefix));
+  })
     .map(({ id, type, label, address, priceMinor, daysMin, daysMax }) => ({
       id, type, label, address, priceMinor, daysMin, daysMax, totalMinor: subtotalMinor + priceMinor,
     }));
-  return { currency: catalog.currency, lines, subtotalMinor, delivery };
+  return { currency: catalog.currency, lines, subtotalMinor, delivery, cities };
 }

@@ -6,13 +6,13 @@ export const checkoutService = {
   preview(items) {
     return demoCheckoutAdapter.preview(items);
   },
-  async quote(items, postalCode, signal) {
+  async quote(items, city, signal) {
     const response = await fetch('/api/v1/checkout/quote', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         items: itemIds(items),
-        ...(postalCode ? { postalCode } : {}),
+        ...(city ? { city } : {}),
       }),
       signal,
     });

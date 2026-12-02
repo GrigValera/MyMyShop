@@ -53,7 +53,7 @@ export function createOrderRepository(db, catalog) {
       totals: { subtotalMinor: quote.subtotalMinor, deliveryMinor: delivery.priceMinor, totalMinor: delivery.totalMinor },
       deliverySnapshot: {
         recipientLabel: payload.recipient.trim(), phone: payload.phone, methodLabel: delivery.label,
-        addressLines: delivery.type === 'pickup' ? [delivery.address] : [payload.postalCode, payload.address.trim()],
+        addressLines: delivery.type === 'pickup' ? [delivery.address] : [payload.city ?? payload.postalCode, payload.address.trim()],
         daysMin: delivery.daysMin, daysMax: delivery.daysMax,
       },
       paymentSnapshot: { methodLabel: payments[payload.payment], status: 'due_on_delivery' },
