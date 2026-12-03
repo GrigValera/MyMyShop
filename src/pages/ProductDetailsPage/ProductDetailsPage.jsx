@@ -4,6 +4,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGetProductByIdQuery } from '../../features/products/api/productsApi';
 import { getDemoProductById } from '../../features/products/data/demoProducts';
+import { catalogGallery } from '../../features/products/data/catalogMedia';
 import ProductImage from '../../features/products/components/ProductImage';
 import { Button, Loader } from '../../shared/ui';
 import CartProductControl from '../../features/cart/components/CartProductControl';
@@ -146,7 +147,7 @@ const ProductDetailsPage = () => {
     );
   }
 
-  const productImages = product.images?.length ? product.images : (product.thumbnail ? [product.thumbnail] : []);
+  const productImages = isApiMode && product.images?.length ? product.images : catalogGallery(product);
 
   return (
     <div className={styles.productDetailsPage}>
@@ -186,7 +187,7 @@ const ProductDetailsPage = () => {
           <CartProductControl
             item={{
               product: { id: product.id, source: isApiMode ? 'api' : 'demo',
-                title: product.title, image: product.images?.[0] || product.thumbnail || '',
+                title: product.title, image: product.thumbnail || productImages[0] || '',
                 category: product.category, stock: product.stock },
               price: displayPrice,
               originalPrice: displayOriginalPrice,

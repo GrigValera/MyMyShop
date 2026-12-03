@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { catalogImage } from '../data/catalogMedia';
 import styles from './ProductImage.module.css';
 
 const ProductImage = ({ src, alt = '', className = '', loading = 'lazy', width = 400, height = 300 }) => {
   const [loadedSrc, setLoadedSrc] = useState(null);
   const [failedSrc, setFailedSrc] = useState(null);
-  const imageSrc = typeof src === 'string' ? src.trim() : '';
+  const imageSrc = catalogImage(typeof src === 'string' ? src.trim() : '');
   const failed = !imageSrc || failedSrc === imageSrc;
   const loaded = loadedSrc === imageSrc;
 
