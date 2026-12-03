@@ -62,7 +62,7 @@ MyMyShop должен стать публичным portfolio/reference storefro
 
 Рекомендуемые branch и commit message исходных SHOP-tickets сохранены из плана. Поля «Проблема» для SHOP-90/91/92 и tests для SHOP-90 сформулированы из их целей, изменений и acceptance criteria, поскольку отдельных полей в источнике нет. Это не дополнительные требования.
 
-Каждый ticket начинается только после явного подтверждения пользователя и выполняется по [CODEX_WORKFLOW.md](CODEX_WORKFLOW.md). Зависимости перечислены в каждом ticket.
+Каждый ticket начинается только после явного подтверждения пользователя и выполняется по [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md). Зависимости перечислены в каждом ticket.
 
 ### SHOP-CATALOG-POLISH-01 — состояние выдачи и возврат
 
@@ -74,11 +74,11 @@ MyMyShop должен стать публичным portfolio/reference storefro
 число загруженных элементов incremental API mode не фиксируется ссылкой.
 Новые фильтры, маршруты, pagination, backend и отдельная scroll architecture
 в этот ticket не входят. Ручная проверка и Git gates выполняются отдельно
-по [CODEX_WORKFLOW.md](CODEX_WORKFLOW.md).
+по [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md).
 
 ### SHOP-GOV-LANG-01 — русскоязычные пояснения и язык PR
 
-Статус: **Non-runtime; подготовлено к MANUAL REVIEW, без commit/push/PR**. Scope: закрепить русский как основной язык авторских пояснений проекта и PR body, добавить обязательный LANGUAGE CHECK перед PR, перевести пять новых английских комментариев и проверить текущий репозиторий и PR #24–#30. Результат: правило и исключения внесены в [CODEX_WORKFLOW.md](CODEX_WORKFLOW.md); runtime-поведение не меняется. После ручного подтверждения и отдельного commit gate языковая policy действует как текущее правило проекта для будущих материалов. Старые PR, сообщения commits и история не редактируются.
+Статус: **Non-runtime; подготовлено к MANUAL REVIEW, без commit/push/PR**. Scope: закрепить русский как основной язык авторских пояснений проекта и PR body, добавить обязательный LANGUAGE CHECK перед PR, перевести пять новых английских комментариев и проверить текущий репозиторий и PR #24–#30. Результат: правило и исключения внесены в [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md); runtime-поведение не меняется. После ручного подтверждения и отдельного commit gate языковая policy действует как текущее правило проекта для будущих материалов. Старые PR, сообщения commits и история не редактируются.
 
 Основание: commit `7f8291a` уже переводил авторские комментарии в коде, стилях, тестах, HTML и `.gitignore`, но общего письменного правила для PR descriptions не устанавливал. Среди PR #24–#30 русскоязычная основа есть у #24–#26 и #30; в #24–#26 много английских технических подписей и фрагментов, а #27–#29 содержат английский пояснительный body. По новой policy #30 — PASS, #24–#26 — PARTIAL, #27–#29 — NON-COMPLIANT UNDER NEW POLICY. Это ретроспективное свидетельство language drift, а не изменение старых PR.
 
@@ -870,9 +870,9 @@ SHOP-04, SHOP-05.
 
 ## SHOP-UI — Visual and Layout Stabilization
 
-Статус: PLANNED. Release class: **A — PRODUCTION V1 BLOCKING** для SHOP-UI-01/02/03/04/06; **B — POST-V1 / PRODUCT ENHANCEMENT** для SHOP-UI-DEC/05/07 при отсутствии обнаруженного blocker. Семь отдельных runtime tickets ниже; ни один не начат. Каждый требует отдельного подтверждения и branch по CODEX_WORKFLOW.md. SHOP-90 остаётся финальным comprehensive QA gate после исправлений, а не местом их первичной реализации.
+Статус: PLANNED. Release class: **A — PRODUCTION V1 BLOCKING** для SHOP-UI-01/02/03/04/06; **B — POST-V1 / PRODUCT ENHANCEMENT** для SHOP-UI-DEC/05/07 при отсутствии обнаруженного blocker. Семь отдельных runtime tickets ниже; ни один не начат. Каждый требует отдельного подтверждения и branch по DEVELOPMENT_WORKFLOW.md. SHOP-90 остаётся финальным comprehensive QA gate после исправлений, а не местом их первичной реализации.
 
-Общие границы: SHOP-03 нужен для каталожных UI tickets; SHOP-05 нужен для persistence-dependent cart проверки, но не блокирует все cart controls; SHOP-08 нужен для auth-dependent profile flow, но не для сетки или иконок. Для изображений согласовать границу с SHOP-CATALOG-POLISH: там остаются catalog lazy/preload, оптимизация источника/доставки изображений и bundle work; здесь — размеры места под изображение, fallback и видимое состояние загрузки. T-011 (Vite aliases) остаётся в SHOP-06 и не входит в визуальные PR. Общий EmptyState, Error Boundary, 404 и уведомления принадлежат SHOP-CATALOG-POLISH; SHOP-UI настраивает представление затронутых состояний, не дублируя их архитектуру. Существующий debounce поиска из SHOP-02 и semantics/count/adapter SHOP-03 сохраняются. Каждый runtime PR проходит применимые unit/integration checks, lint, production build/preview и собственный manual QA gate по CODEX_WORKFLOW.md; SHOP-90 затем проверяет систему целиком.
+Общие границы: SHOP-03 нужен для каталожных UI tickets; SHOP-05 нужен для persistence-dependent cart проверки, но не блокирует все cart controls; SHOP-08 нужен для auth-dependent profile flow, но не для сетки или иконок. Для изображений согласовать границу с SHOP-CATALOG-POLISH: там остаются catalog lazy/preload, оптимизация источника/доставки изображений и bundle work; здесь — размеры места под изображение, fallback и видимое состояние загрузки. T-011 (Vite aliases) остаётся в SHOP-06 и не входит в визуальные PR. Общий EmptyState, Error Boundary, 404 и уведомления принадлежат SHOP-CATALOG-POLISH; SHOP-UI настраивает представление затронутых состояний, не дублируя их архитектуру. Существующий debounce поиска из SHOP-02 и semantics/count/adapter SHOP-03 сохраняются. Каждый runtime PR проходит применимые unit/integration checks, lint, production build/preview и собственный manual QA gate по DEVELOPMENT_WORKFLOW.md; SHOP-90 затем проверяет систему целиком.
 
 Internal UI primitives target (не отдельный npm package): Button, IconButton, Input, Select, Checkbox, Radio, Badge, Chip, Tooltip, Modal, Drawer, Toast, Skeleton, EmptyState, ErrorState, Price, ProductImage и QuantityControl. Design tokens: colors, spacing, typography, radius, shadow, breakpoints, z-index и motion. Вводить или унифицировать только там, где конкретный SHOP-UI PR устраняет наблюдаемое дублирование; архитектура общих EmptyState/ErrorState согласуется с SHOP-CATALOG-POLISH/SHOP-RESILIENCE, Price — с SHOP-06. Не превращать SHOP-UI-06/07 в массовое создание всех primitives. Для каждого SHOP-UI ticket действуют accessibility и responsive contracts из раздела выше, включая 480/1024 px и WCAG 2.2 AA как ориентир.
 

@@ -48,7 +48,7 @@ flowchart LR
 
 ## Принципы и открытые решения
 
-**Product IA / domain consistency:** до major user-facing реализации фиксируется UX decision summary по [workflow](../CODEX_WORKFLOW.md); бизнес-возможность согласуется во всех затронутых поверхностях, а не только в одном компоненте. Полная структура кабинета может существовать раньше бизнес-возможностей: Orders теперь показывает фиксированные demo данные, Addresses/Reviews/Settings — честные placeholder-состояния. Findings по другим экранам и их отдельные зависимости описаны в [UX/Product audit](UX_PRODUCT_AUDIT.md) и ROADMAP; аудит не добавляет runtime-функции.
+**Product IA / domain consistency:** до major user-facing реализации фиксируется UX decision summary по [workflow](../DEVELOPMENT_WORKFLOW.md); бизнес-возможность согласуется во всех затронутых поверхностях, а не только в одном компоненте. Полная структура кабинета может существовать раньше бизнес-возможностей: Orders теперь показывает фиксированные demo данные, Addresses/Reviews/Settings — честные placeholder-состояния. Findings по другим экранам и их отдельные зависимости описаны в [UX/Product audit](UX_PRODUCT_AUDIT.md) и ROADMAP; аудит не добавляет runtime-функции.
 
 - **CURRENT — подтверждённые факты:** [архитектура frontend](FRONTEND_ARCHITECTURE.md) и [среды поставки](DELIVERY_AND_ENVIRONMENTS.md).
 - **PLANNED — правило:** UI не интегрируется напрямую с CRM, ERP, WMS, backend API PSP и перевозчика. Изменяемое состояние браузера не является источником истины для чувствительных операций.
