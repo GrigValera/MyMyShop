@@ -136,7 +136,7 @@ test('cart containers and actions stay inside narrow viewports', async ({ page }
 });
 
 test('drawer controls are keyboard reachable and blocked images retain fallback', async ({ page }) => {
-  await page.route('https://cdn.dummyjson.com/**', route => route.abort());
+  await page.route('**/product-images/**', route => route.abort());
   const [title] = await addFirstProducts(page);
   await page.getByRole('button', { name: /^(Корзина|Cart)$/ }).focus();
   await page.keyboard.press('Enter');

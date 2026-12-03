@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 const widths = [320, 390, 480, 768, 1024, 1280, 1440];
 
 test.beforeEach(async ({ page }) => {
-  await page.route('https://cdn.dummyjson.com/**', route => route.abort());
+  await page.route('**/product-images/**', route => route.abort());
 });
 
 for (const width of widths) {

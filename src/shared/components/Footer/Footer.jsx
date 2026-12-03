@@ -22,6 +22,7 @@ const Footer = () => {
             <ul>
               <li><Link to="/about">{t('nav.about')}</Link></li>
               <li><Link to="/delivery">{t('nav.delivery')}</Link></li>
+              <li><Link to="/contact">{t('nav.contact')}</Link></li>
             </ul>
           </nav>
         </div>

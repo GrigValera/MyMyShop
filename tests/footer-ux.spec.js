@@ -17,7 +17,8 @@ for (const { width, height } of mobileSizes) {
     const about = footer.locator('a[href="/about"]');
     const delivery = footer.locator('a[href="/delivery"]');
     await expect(footer.getByRole('heading', { name: 'Информация' })).toBeVisible();
-    await expect(footer.locator('a:visible')).toHaveCount(2);
+    await expect(footer.locator('a:visible')).toHaveCount(3);
+    await expect(footer.locator('a[href="/contact"]')).toBeVisible();
     await expect(about).toBeVisible();
     await expect(delivery).toBeVisible();
     await expect(footer.locator('button[aria-expanded]')).toHaveCount(0);
@@ -51,7 +52,7 @@ test('desktop footer groups lead to supported routes in RU and EN', async ({ pag
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   const footer = page.locator('footer');
-  const destinations = ['/products', '/cart', '/about', '/delivery'];
+  const destinations = ['/products', '/cart', '/about', '/delivery', '/contact'];
   await expect(footer.getByRole('heading', { name: 'Покупки' })).toBeVisible();
   await expect(footer.getByRole('heading', { name: 'Информация' })).toBeVisible();
   expect(await footer.locator('a').evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual(destinations);

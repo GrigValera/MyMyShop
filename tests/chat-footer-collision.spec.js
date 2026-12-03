@@ -1,5 +1,14 @@
 import { test, expect } from '@playwright/test';
 
+test('checkout replaces floating support with the footer contact link', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/products');
+  await page.getByRole('button', { name: 'В корзину', exact: true }).first().click();
+  await page.goto('/checkout');
+  await expect(page.getByRole('button', { name: 'Задать вопрос' })).toHaveCount(0);
+  await expect(page.locator('footer').getByRole('link', { name: 'Контакты' })).toHaveAttribute('href', '/contact');
+});
+
 for (const { width, height } of [
   { width: 320, height: 568 },
   { width: 390, height: 844 },

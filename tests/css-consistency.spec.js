@@ -34,8 +34,8 @@ test('gallery dots sit below loaded and fallback images without changing the ima
   for (const theme of ['light', 'dark']) {
     await page.evaluate(value => localStorage.setItem('theme', value), theme);
     for (const state of ['loaded', 'fallback']) {
-      await page.unroute('https://cdn.dummyjson.com/**');
-      await page.route('https://cdn.dummyjson.com/**', route => state === 'fallback'
+      await page.unroute('**/product-images/**');
+      await page.route('**/product-images/**', route => state === 'fallback'
         ? route.abort()
         : route.fulfill({ contentType: 'image/svg+xml', body: imageResponse }));
       for (const width of [320, 390, 768, 1280]) {

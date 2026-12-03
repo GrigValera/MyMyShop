@@ -7,7 +7,7 @@ test('a delayed catalog image keeps its slot and reveals the decoded image', asy
   let firstRequest = true;
   let releaseImage;
   const imageReleased = new Promise(resolve => { releaseImage = resolve; });
-  await page.route('https://cdn.dummyjson.com/**', async route => {
+  await page.route('**/product-images/**', async route => {
     if (!firstRequest) return route.abort();
     firstRequest = false;
     await imageReleased;
@@ -34,7 +34,7 @@ test('a delayed catalog image keeps its slot and reveals the decoded image', asy
 test('HTTP, connection and decode failures each show a real fallback without retry', async ({ page }) => {
   for (const failure of ['http', 'connection', 'decode']) {
     const requests = [];
-    await page.route('https://cdn.dummyjson.com/**', route => {
+    await page.route('**/product-images/**', route => {
       requests.push(route.request().url());
       if (failure === 'http') return route.fulfill({ status: 503, body: '' });
       if (failure === 'decode') return route.fulfill({ contentType: 'image/png', body: 'not an image' });
@@ -46,7 +46,7 @@ test('HTTP, connection and decode failures each show a real fallback without ret
     await expect(slot.locator('svg[aria-hidden="true"]')).toBeVisible();
     await expect(slot.locator('img')).toHaveCount(0);
     const attempts = () => requests.filter(url => url.includes('/essence-mascara-lash-princess/1.webp')).length;
-    expect(attempts(), `${failure}: remote image was requested`).toBeGreaterThan(0);
+    expect(attempts(), `${failure}: product image was requested`).toBeGreaterThan(0);
     // A failed browser image load can produce more than one initial GET. Once the
     // component shows its inline SVG fallback, requests must stop rather than loop.
     await page.waitForTimeout(400);
@@ -61,7 +61,7 @@ test('HTTP, connection and decode failures each show a real fallback without ret
 
 test('mixed image results keep Home and Catalog cards stable', async ({ page }) => {
   const successfulImage = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="blue"/></svg>';
-  await page.route('https://cdn.dummyjson.com/**', route => route.request().url().includes('essence-mascara')
+  await page.route('**/product-images/**', route => route.request().url().includes('essence-mascara')
     ? route.fulfill({ contentType: 'image/svg+xml', body: successfulImage })
     : route.abort('connectionreset'));
 
@@ -93,7 +93,7 @@ test('mixed image results keep Home and Catalog cards stable', async ({ page }) 
 
 test('PDP gallery moves predictably between loaded and failed images', async ({ page }) => {
   const successfulImage = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="blue"/></svg>';
-  await page.route('https://cdn.dummyjson.com/**', route => route.request().url().endsWith('/1.webp')
+  await page.route('**/product-images/**', route => route.request().url().endsWith('/1.webp')
     ? route.fulfill({ contentType: 'image/svg+xml', body: successfulImage })
     : route.abort('connectionreset'));
   await page.goto('/product/6');
@@ -111,7 +111,7 @@ test('PDP gallery moves predictably between loaded and failed images', async ({ 
 });
 
 test('Cart Drawer and Checkout Preview remain usable when product images fail', async ({ page }) => {
-  await page.route('https://cdn.dummyjson.com/**', route => route.abort('connectionreset'));
+  await page.route('**/product-images/**', route => route.abort('connectionreset'));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/products');
   await page.getByRole('button', { name: 'В корзину' }).first().click();
@@ -139,8 +139,8 @@ test('Cart Drawer and Checkout Preview remain usable when product images fail', 
   }
 });
 
-test('blocked product CDN shows named fallbacks on Home, catalog, details and cart', async ({ page }) => {
-  await page.route('https://cdn.dummyjson.com/**', route => route.abort());
+test('missing product photos show named fallbacks on Home, catalog, details and cart', async ({ page }) => {
+  await page.route('**/product-images/**', route => route.abort());
   await page.setViewportSize({ width: 390, height: 900 });
 
   await page.goto('/');
@@ -176,8 +176,8 @@ test('Product Details gallery controls stay above the image and inside its slot'
   const imageResponse = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="blue"/></svg>';
 
   for (const state of ['fallback', 'loaded']) {
-    await page.unroute('https://cdn.dummyjson.com/**');
-    await page.route('https://cdn.dummyjson.com/**', route => state === 'fallback'
+    await page.unroute('**/product-images/**');
+    await page.route('**/product-images/**', route => state === 'fallback'
       ? route.abort()
       : route.fulfill({ contentType: 'image/svg+xml', body: imageResponse }));
 

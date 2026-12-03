@@ -285,7 +285,7 @@ test('backend failure during credential check cannot sign in', async ({ page }) 
 test('registration and recovery state that identity integration is unavailable', async ({ page }) => {
   for (const route of ['/register', '/forgot-password']) {
     await page.goto(route);
-    await expect(page.getByRole('status')).toContainText(/после подключения настоящей системы входа/);
+    await expect(page.getByText(/после подключения настоящей системы входа/)).toBeVisible();
     await expect(page.locator('main input')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Проверить|Создать/ })).toHaveCount(0);
     await page.getByRole('link', { name: 'Вернуться ко входу' }).click();
