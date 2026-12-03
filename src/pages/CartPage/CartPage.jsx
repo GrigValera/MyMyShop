@@ -66,7 +66,7 @@ const CartPage = () => {
                     <h3>{item.title}</h3>
                     <p className={styles.cartItemPrice}>${item.price}</p>
                     {item.hasDiscount && (
-                      <p className={styles.discountBadge}>-{item.discountPercent}%</p>
+                      <p className={styles.discountBadge}>-{Math.round(item.discountPercent)}%</p>
                     )}
                   </div>
                 </Link>

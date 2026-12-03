@@ -259,7 +259,7 @@ const ProductsPage = () => {
                     <h3 className={styles.productTitle}>
                       {product.title}
                     </h3>
-                    <p className={styles.productCategory}>{product.category}</p>
+                    <p className={styles.productCategory}>{t('categories.' + product.category, { defaultValue: product.category })}</p>
                     <div className={styles.rating}>
                       {'★'.repeat(Math.floor(ratingValue))}
                       {'☆'.repeat(5 - Math.floor(ratingValue))}
@@ -323,6 +323,7 @@ const ProductsPage = () => {
 
       {isDrawerOpen && createPortal(<dialog
         id="catalog-filter-dialog"
+        data-shop-overlay="true"
         ref={filterDialogRef}
         className={styles.drawer}
         aria-labelledby="catalog-filter-title"
@@ -369,7 +370,7 @@ const ProductsPage = () => {
                   aria-pressed={controlState.categories.includes(category.slug || category)}
                   onClick={() => toggleCategory(category.slug || category)}
                 >
-                  {category.name || category}
+                  {t('categories.' + (category.slug || category), { defaultValue: category.name || category })}
                 </button>
               ))}
             </div>

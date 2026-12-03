@@ -60,6 +60,10 @@ export function createOrderRepository(db, catalog, onlineEnabled, { simulateFulf
   const insert = db.prepare('INSERT INTO customer_orders VALUES (?, ?, ?, ?, ?, ?)');
   const reserve = db.prepare('INSERT INTO ordered_stock VALUES (?, ?, ?, ?)');
   const update = db.prepare('UPDATE customer_orders SET details = ? WHERE actor_id = ? AND id = ?');
+  const fulfillmentTimes = now => ({
+    readyAt: new Date(now + 30_000).toISOString(),
+    completedAt: new Date(now + 60_000).toISOString(),
+  });
   const place = db.transaction((actorId, input) => {
     const { requestKey, ...payload } = input;
     const previous = prior.get(actorId, requestKey);
@@ -91,6 +95,7 @@ export function createOrderRepository(db, catalog, onlineEnabled, { simulateFulf
       },
       paymentSnapshot: { methodLabel: payments[payload.payment], status: payload.payment === 'online' ? 'sandbox_pending' : 'due_on_delivery' },
     };
+    if (simulateFulfillment && payload.payment !== 'online') order.reviewFulfillment = fulfillmentTimes(Date.parse(placedAt));
     insert.run(id, actorId, requestKey, JSON.stringify(payload), placedAt, JSON.stringify(order));
     for (const line of quote.quantities) reserve.run(id, line.source, line.id, line.quantity);
     return { order };
@@ -107,12 +112,7 @@ export function createOrderRepository(db, catalog, onlineEnabled, { simulateFulf
       order.paymentSnapshot.status = 'sandbox_paid';
       order.paymentSnapshot.paidAt = new Date(now).toISOString();
       order.paymentSnapshot.reference = randomUUID();
-      if (simulateFulfillment) {
-        order.reviewFulfillment = {
-          readyAt: new Date(now + 30_000).toISOString(),
-          completedAt: new Date(now + 60_000).toISOString(),
-        };
-      }
+      if (simulateFulfillment) order.reviewFulfillment = fulfillmentTimes(now);
     } else if (outcome === 'cancel') {
       order.status = 'cancelled';
       order.paymentSnapshot.status = 'payment_cancelled';

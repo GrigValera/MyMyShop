@@ -43,7 +43,7 @@ const HomePage = () => {
             const ratingValue = normalizeRating(product.rating);
             return (
               <Card className={styles.productCard} key={`sale-${product.id}`}>
-                  <div className={styles.discountBadge}>-{product.discountPercent}%</div>
+                  <div className={styles.discountBadge}>-{Math.round(product.discountPercent)}%</div>
                 <Link
                   to={`/product/${product.id}`}
                   state={{

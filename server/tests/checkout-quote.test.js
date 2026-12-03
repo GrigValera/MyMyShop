@@ -60,7 +60,7 @@ test('online checkout persists decline, settles once on retry and releases stock
   const origin = testConfig.publicOrigin;
   const account = await app.inject({
     method: 'POST', url: '/api/v1/customers', headers: { origin },
-    payload: { email: 'online@example.test', displayName: 'Online customer', password: 'Selected password 42' },
+    payload: { email: 'online@example.test', displayName: 'Online customer', password: 'Selected password 42!' },
   });
   const headers = { origin, cookie: account.headers['set-cookie'].split(';')[0] };
   const place = id => app.inject({ method: 'POST', url: '/api/v1/orders', headers, payload: {
@@ -85,21 +85,28 @@ test('online checkout persists decline, settles once on retry and releases stock
   assert.equal((await place(2)).statusCode, 201);
 });
 
-test('review checkout covers courier outside configured cities and completes without external delivery', async t => {
+test('review checkout uses configured delivery coverage and completes without external delivery', async t => {
   t.mock.timers.enable({ apis: ['Date'] });
   const { app } = storefront(t, true, { reviewOrdersOnly: true });
   const origin = testConfig.publicOrigin;
   const account = await app.inject({
     method: 'POST', url: '/api/v1/customers', headers: { origin },
-    payload: { email: 'courier@example.test', displayName: 'Courier customer', password: 'Selected password 42' },
+    payload: { email: 'courier@example.test', displayName: 'Courier customer', password: 'Selected password 42!' },
   });
   const headers = { origin, cookie: account.headers['set-cookie'].split(';')[0] };
   const input = {
-    items: [product(1)], city: 'Казань', address: 'Example Street 10', deliveryId: 'courier',
+    items: [product(1)], city: 'Москва', address: 'Example Street 10', deliveryId: 'courier',
     recipient: 'Courier customer', phone: '+70000000000', expectedTotalMinor: 44000, requestKey: randomUUID(),
   };
   const place = payment => app.inject({ method: 'POST', url: '/api/v1/orders', headers, payload: { ...input, payment } });
-  assert.equal((await place('cash_on_delivery')).statusCode, 400);
+  assert.equal((await app.inject({ method: 'POST', url: '/api/v1/orders', headers, payload: {
+    ...input, payment: 'cash_on_delivery', city: 'Ереван',
+  } })).statusCode, 400);
+  const deferred = await app.inject({ method: 'POST', url: '/api/v1/orders', headers, payload: {
+    ...input, requestKey: randomUUID(), payment: 'cash_on_delivery', city: 'Москва',
+  } });
+  assert.equal(deferred.statusCode, 201);
+  assert.equal(deferred.json().paymentSnapshot.status, 'due_on_delivery');
   const created = await place('online');
   assert.equal(created.statusCode, 201);
   const { id } = created.json();
@@ -140,7 +147,7 @@ test('an order reserves stock once and is visible only to the account that place
   async function customer(email) {
     const response = await app.inject({
       method: 'POST', url: '/api/v1/customers', headers: { origin },
-      payload: { email, displayName: 'Customer', password: 'Selected password 42' },
+      payload: { email, displayName: 'Customer', password: 'Selected password 42!' },
     });
     assert.equal(response.statusCode, 201);
     return { id: response.json().user.id, cookie: response.headers['set-cookie'].split(';')[0] };

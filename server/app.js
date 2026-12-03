@@ -5,7 +5,7 @@ import { createProfileRepository } from './profile/profileRepository.js';
 import { createProfileService } from './profile/profileService.js';
 import { resolveActor } from './auth/resolveActor.js';
 import { readSessionCookie, sessionCookie, cookieName } from './auth/cookie.js';
-import { minimumPasswordLength } from './auth/passwordPolicy.js';
+import { minimumPasswordLength, passwordPattern } from './auth/passwordPolicy.js';
 import { createSessionRepository } from './auth/sessionRepository.js';
 import { createSessionService } from './auth/sessionService.js';
 import { createDemoIdentityVerifier } from './auth/demoIdentityVerifier.js';
@@ -13,6 +13,7 @@ import { createCustomerIdentity } from './auth/customerIdentity.js';
 import { calculateQuote, loadCheckoutCatalog, quoteSchema } from './checkout/quote.js';
 import { createOrderRepository, orderSchema } from './checkout/orders.js';
 import { createCustomerTools } from './profile/customerTools.js';
+import { sendSupportMessage } from './supportDelivery.js';
 import { avatarSchema, createCustomerAvatars, decodeAvatar } from './profile/customerAvatar.js';
 
 const errorMessages = {
@@ -58,7 +59,7 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
   const customerIdentity = createCustomerIdentity(db);
   const onlineEnabled = config.enableSandboxPayment === true && config.appEnv !== 'production';
   const reviewOrdersOnly = config.reviewOrdersOnly === true;
-  const checkoutCatalog = loadCheckoutCatalog(config.checkoutCatalogPath, { allowReviewCourier: reviewOrdersOnly && onlineEnabled });
+  const checkoutCatalog = loadCheckoutCatalog(config.checkoutCatalogPath);
   const orders = createOrderRepository(db, checkoutCatalog, onlineEnabled, { simulateFulfillment: reviewOrdersOnly && onlineEnabled });
   const customerTools = createCustomerTools(db, orders);
   const customerAvatars = createCustomerAvatars(db);
@@ -137,6 +138,26 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
   app.setNotFoundHandler((request, reply) => sendError(reply, 404, 'not_found', request.id));
 
   app.get('/api/v1/health', () => ({ status: 'ok' }));
+  app.post('/api/v1/support', { schema: { body: {
+    type: 'object', additionalProperties: false, required: ['email', 'message'],
+    properties: {
+      email: credentialProperties.email,
+      message: { type: 'string', minLength: 8, maxLength: 2000, pattern: '\\S' },
+    },
+  } } }, async (request, reply) => {
+    if (!requireOrigin(request, reply)) return reply;
+    if (!allowCustomerAttempt(request.ip)) return sendError(reply, 429, 'rate_limit', request.id);
+    const email = request.body.email.trim();
+    const message = request.body.message.trim();
+    if (message.length < 8) return sendError(reply, 400, 'validation', request.id);
+    try {
+      if (await sendSupportMessage(config, { email, message })) return reply.code(204).send();
+    } catch (error) {
+      request.log.warn({ errorType: error.name }, 'Support delivery failed');
+    }
+    return sendError(reply, 503, 'dependency_unavailable', request.id);
+  });
+
   app.post('/api/v1/checkout/quote', { schema: { body: quoteSchema } }, (request, reply) => {
     reply.header('Cache-Control', 'no-store');
     if (!requireOrigin(request, reply)) return reply;
@@ -200,7 +221,7 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     properties: {
       email: credentialProperties.email,
       code: { type: 'string', pattern: '^[A-Za-z0-9_-]{32}$' },
-      password: { ...credentialProperties.password, minLength: minimumPasswordLength },
+      password: { ...credentialProperties.password, minLength: minimumPasswordLength, pattern: passwordPattern },
     },
   } } }, async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
@@ -235,7 +256,7 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     type: 'object', required: ['currentPassword', 'newPassword'], additionalProperties: false,
     properties: {
       currentPassword: credentialProperties.password,
-      newPassword: { ...credentialProperties.password, minLength: minimumPasswordLength },
+      newPassword: { ...credentialProperties.password, minLength: minimumPasswordLength, pattern: passwordPattern },
     },
   } } }, async (request, reply) => {
     const id = requireCustomerMutation(request, reply);
@@ -290,7 +311,6 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     const actorId = requireCustomer(request, reply);
     if (!actorId) return reply;
     if (!ordersEnabled) return sendError(reply, 503, 'dependency_unavailable', request.id);
-    if (reviewOrdersOnly && request.body.payment !== 'online') return sendError(reply, 400, 'validation', request.id);
     const result = orders.place(actorId, request.body);
     if (result.code === 'stock') return reply.code(409).send({ code: 'stock', unavailable: result.unavailable });
     if (result.code) return sendError(reply, result.code === 'validation' ? 400 : 409, result.code, request.id);
@@ -324,7 +344,7 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     type: 'object', additionalProperties: false, required: ['email', 'password', 'displayName'],
     properties: {
       ...credentialProperties,
-      password: { ...credentialProperties.password, minLength: minimumPasswordLength },
+      password: { ...credentialProperties.password, minLength: minimumPasswordLength, pattern: passwordPattern },
       displayName: { type: 'string', minLength: 1, maxLength: 80, pattern: '\\S' },
     },
   } } }, async (request, reply) => {

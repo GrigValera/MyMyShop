@@ -158,11 +158,11 @@ const Header = () => {
         </nav>
         <div className={styles.mobileToggles}>
           <div className={styles.mobileToggleItem}>
-            <span>Theme</span>
+            <span>{t('theme.label')}</span>
             <ThemeToggle />
           </div>
           <div className={styles.mobileToggleItem}>
-            <span>Language</span>
+            <span>{t('theme.language')}</span>
             <LanguageSwitcher />
           </div>
         </div>

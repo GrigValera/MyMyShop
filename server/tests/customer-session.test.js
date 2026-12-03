@@ -7,7 +7,7 @@ import { temporaryDatabase, testConfig } from './helpers.js';
 const config = { ...testConfig, appEnv: 'production', publicOrigin: 'https://shop.example',
   enableDemoSignIn: false, enableTestActor: false, enableCustomerSignIn: true };
 const headers = { origin: config.publicOrigin };
-const credentials = { email: 'buyer@example.test', password: 'Selected password 42' };
+const credentials = { email: 'buyer@example.test', password: 'Shop!42a' };
 const cookie = response => response.headers['set-cookie'].split(';')[0];
 
 test('recovery replaces a password once and closes previous sessions', async t => {
@@ -25,7 +25,7 @@ test('recovery replaces a password once and closes previous sessions', async t =
   const { code } = issue.json();
   assert.match(code, /^[A-Za-z0-9_-]{32}$/);
   assert.notEqual(db.prepare('SELECT code_hash FROM customer_recovery_codes').get().code_hash, code);
-  const password = 'A different selected passphrase';
+  const password = 'A different selected passphrase 7!';
   const recover = (input, requestHeaders = headers) => send('customer/recover', {
     email: credentials.email, code: input, password,
   }, requestHeaders);
@@ -48,6 +48,7 @@ test('a customer can register, use the profile, sign out and sign in after resta
   const payload = { ...credentials, displayName: 'Покупатель' };
   assert.equal((await register(payload, { origin: 'https://other.example' })).statusCode, 403);
   assert.equal((await register({ ...payload, password: 'short' })).statusCode, 400);
+  assert.equal((await register({ ...payload, password: 'Numbers42' })).statusCode, 400);
   const created = await register(payload);
   assert.equal(created.statusCode, 201);
   assert.equal(created.json().mode, 'customer');
@@ -93,7 +94,7 @@ test('a customer can register, use the profile, sign out and sign in after resta
     assert.equal((await next.inject({ url: addressRoute, headers: own })).json().addresses[0].id, address.json().id);
     assert.equal((await next.inject({ method: 'DELETE', url: addressRoute + '/' + address.json().id, headers: own })).statusCode, 204);
     assert.deepEqual((await next.inject({ url: addressRoute, headers: own })).json().addresses, []);
-    const newPassword = 'New selected password 24';
+    const newPassword = 'New selected password 24!';
     const changed = await next.inject({ method: 'PATCH', url: '/api/v1/customer/password', headers: own,
       payload: { currentPassword: credentials.password, newPassword } });
     assert.equal(changed.statusCode, 201);

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Card } from '../../../shared/ui';
 import { startSession, selectCanCustomerSignIn, selectCanDemoSignIn, selectSessionStatus } from '../store/authSlice';
 import { useSessionRetry } from '../model/useSessionRetry';
-import { minimumPasswordLength } from '../../../../server/auth/passwordPolicy';
+import { minimumPasswordLength, hasPasswordComposition } from '../../../../server/auth/passwordPolicy';
 import RetryButton from './RetryButton';
 import AuthField from './AuthField';
 import styles from './LoginForm.module.css';
@@ -45,7 +45,7 @@ export default function LoginForm({ kind = 'login' }) {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) nextErrors.email = 'invalidEmail';
     if (!values.password) nextErrors.password = 'required';
     else if ([...values.password].length > 128) nextErrors.password = 'longPassword';
-    else if (registering && [...values.password].length < minimumPasswordLength) nextErrors.password = 'shortPassword';
+    else if (registering && ([...values.password].length < minimumPasswordLength || !hasPasswordComposition(values.password))) nextErrors.password = 'shortPassword';
     if (registering && !displayName) nextErrors.displayName = 'required';
     else if (registering && displayName.length > 80) nextErrors.displayName = 'longName';
     setErrors(nextErrors);
@@ -86,8 +86,10 @@ export default function LoginForm({ kind = 'login' }) {
     {kind === 'login' && !showForm && sessionStatus !== 'unavailable' && <p className={styles.capabilityNotice} role="status">{t('auth.loginDisabled')}</p>}
     {kind === 'login' && sessionStatus === 'unavailable' && <div role="alert" className={`${styles.formError} ${styles.retryError}`}><p>{t('auth.sessionUnavailable')}</p><RetryButton onClick={retry.run} pending={retry.pending} /></div>}
     {kind !== 'login' && <Link className={styles.backLink} to={params.get("next") === "/checkout" ? "/login?next=/checkout" : "/login"}><span aria-hidden="true">←</span>{t('auth.backToLogin')}</Link>}
-    {kind === 'login' && canCustomerSignIn && <Link className={styles.backLink} to={params.get("next") === "/checkout" ? "/register?next=/checkout" : "/register"}>{t('auth.register.submit')}</Link>}
-    {kind === 'login' && canCustomerSignIn && <Link className={styles.backLink} to="/forgot-password">{t('auth.recovery.title')}</Link>}
+    {kind === 'login' && canCustomerSignIn && <div className={styles.loginLinks}>
+      <Link className={styles.backLink} to={params.get("next") === "/checkout" ? "/register?next=/checkout" : "/register"}>{t('auth.register.submit')}</Link>
+      <Link className={styles.backLink} to="/forgot-password">{t('auth.recovery.title')}</Link>
+    </div>}
     {kind === 'login' && !canCustomerSignIn && <p className={styles.demoInfo}>{t('auth.realDemoNotice')}</p>}
   </Card>;
 }

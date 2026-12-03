@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import SupportForm from '../../shared/components/SupportForm/SupportForm';
 import styles from './ContactPage.module.css';
 
 const supportEmail = 'mymyshop@hopmail.ru';
@@ -21,6 +22,10 @@ export default function ContactPage() {
           <address>г. Москва, ул. Малая Мытарская, д. 12, стр. 2А, оф. 407</address>
         </section>
       </div>
+      <section className={styles.panel} aria-labelledby="message-title">
+        <h2 id="message-title">{t('support.title')}</h2>
+        <SupportForm />
+      </section>
     </div>
   );
 }

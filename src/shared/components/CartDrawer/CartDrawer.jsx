@@ -76,7 +76,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
                         </p>
                         <p className={styles.cartItemPrice}>${item.price}</p>
                         {item.hasDiscount && (
-                          <span className={styles.discountBadge}>-{item.discountPercent}%</span>
+                          <span className={styles.discountBadge}>-{Math.round(item.discountPercent)}%</span>
                         )}
                       </div>
                       <div className={styles.itemActions}>

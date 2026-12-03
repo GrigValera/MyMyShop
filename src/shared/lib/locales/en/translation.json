@@ -1,4 +1,7 @@
 {
+  "categories": {"womens-jewellery": "Womens jewellery", "mens-shoes": "Mens shoes", "motorcycle": "Motorcycle", "tablets": "Tablets", "sunglasses": "Sunglasses", "mens-watches": "Mens watches", "beauty": "Beauty", "groceries": "Groceries", "womens-dresses": "Womens dresses", "kitchen-accessories": "Kitchen accessories", "mobile-accessories": "Mobile accessories", "womens-shoes": "Womens shoes", "sports-accessories": "Sports accessories", "laptops": "Laptops", "fragrances": "Fragrances", "womens-watches": "Womens watches", "womens-bags": "Womens bags", "home-decoration": "Home decoration", "mens-shirts": "Mens shirts", "smartphones": "Smartphones", "skin-care": "Skin care", "furniture": "Furniture", "tops": "Tops", "vehicle": "Vehicle"},
+  "support": {"orderNumber": "Order number", "title": "Customer support", "question": "Your question", "find": "Find an answer", "open": "Open this section", "write": "Contact support", "message": "Message", "send": "Send message", "sent": "Your message was sent. We will reply by email.", "error": "Your message could not be sent. Try again or email us directly.", "answers": {"delivery": "Costs and times depend on your city and chosen delivery option. See the delivery page for details.", "orders": "Order status and available actions are shown in your account.", "catalog": "Current prices and stock are shown on each product page."}},
+  "theme": {"dark": "Dark theme", "label": "Theme", "language": "Language"},
   "nav": {
     "home": "SALE",
     "products": "All Products",
@@ -28,9 +31,9 @@
     "selectionHint": "A sale selection from the full catalog",
     "title": "Welcome to MyMy Shop!",
     "subtitle": "Premium products at best prices",
-    "heroTitle": "Limited Time Offer",
-    "heroSubtitle": "Up to 50% off on selected items. Offer valid only until the end of the day!",
-    "saleTitle": "Deal of the Day",
+    "heroTitle": "Everyday finds worth a look",
+    "heroSubtitle": "Beauty, home essentials, electronics and accessories at lower prices.",
+    "saleTitle": "Sale picks",
     "cta": "Start Shopping"
   },
   "products": {
@@ -184,7 +187,7 @@
     "displayName": "Name",
     "accountExists": "An account with this email already exists.",
     "rateLimit": "Too many attempts. Try again in a minute.",
-    "validation": { "shortPassword": "Enter at least 15 characters.", "longName": "Enter at most 80 characters.", "required": "This field is required.", "invalidEmail": "Enter a valid email address.", "longPassword": "Password is too long." },
+    "validation": { "shortPassword": "Use at least 8 characters, including a letter, a digit, and a special character.", "longName": "Enter at most 80 characters.", "required": "This field is required.", "invalidEmail": "Enter a valid email address.", "longPassword": "Password is too long." },
     "demoNotice": "Demo account: this session is stored on the server. The orders below are separate examples.",
     "demoRefresh": "Your demo session survives page reload. Signing out ends it on the server.",
     "realDemoIntro": "Sign in to the demo account with the credentials below.",
@@ -327,7 +330,7 @@
     "shippingWithoutDispatch": "No items are shipped for this order.",
     "operator": {"ready": "Mark ready for pickup", "ship": "Mark as shipped", "deliver": "Mark as received"},
     "paymentStatus": {"sandbox_pending": "Awaiting payment", "sandbox_declined": "Payment declined", "sandbox_paid": "Confirmed without a charge", "payment_cancelled": "Payment cancelled", "payment_expired": "Payment expired"},
-    "onlinePayment": {"title": "Order payment", "pay": "Confirm payment", "cancel": "Cancel order", "back": "Back to order", "resume": "Continue to payment", "declined": "Payment declined. You can retry or cancel the order.", "unavailable": "The action could not be completed. Check your order status.", "paymentTerms": "Confirming does not charge you. No card details are needed.", "payBefore": "Items are reserved until {{time}}."},
+    "onlinePayment": {"title": "Order payment", "pay": "Pay {{amount}}", "cancel": "Cancel order", "back": "Back to order", "resume": "Continue to payment", "declined": "Payment declined. You can retry or cancel the order.", "unavailable": "The action could not be completed. Check your order status.", "paymentTerms": "Confirming does not charge you. No card details are needed.", "payBefore": "Items are reserved until {{time}}."},
     "orderPlaced": "Order received",
     "dueOnDelivery": "Payment due on delivery",
   "demoLabel": "Sample order history",

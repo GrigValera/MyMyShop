@@ -1,0 +1,27 @@
+.form, .form label {
+  display: grid;
+  gap: var(--spacing-2);
+}
+
+.form {
+  gap: var(--spacing-4);
+  max-width: 38rem;
+}
+
+.form input, .form textarea {
+  width: 100%;
+  padding: var(--spacing-2) var(--spacing-3);
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  font: inherit;
+}
+
+.form textarea {
+  resize: vertical;
+}
+
+.form p:empty {
+  display: none;
+}

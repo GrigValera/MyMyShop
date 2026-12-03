@@ -1,10 +1,11 @@
 import styles from './ToggleSwitch.module.css';
 
-const ToggleSwitch = ({ checked, onChange, labelLeft, labelRight }) => {
+const ToggleSwitch = ({ checked, onChange, labelLeft, labelRight, accessibleLabel }) => {
   return (
     <label className={styles.switch}>
       <input
         type="checkbox"
+        aria-label={accessibleLabel}
         checked={checked}
         onChange={onChange}
         className={styles.input}

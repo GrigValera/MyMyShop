@@ -86,3 +86,9 @@
 .backLink:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; border-radius: var(--radius-sm); }
 :global(body.dark) .backLink { color: var(--color-primary-light); }
 @media (max-width: 480px) { .loginCard { padding: var(--spacing-5); } }
+
+.loginLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}

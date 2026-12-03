@@ -187,3 +187,20 @@
   text-decoration: underline;
   text-underline-offset: .2em;
 }
+
+body:has([aria-modal="true"], [data-shop-overlay="true"]) .chatBot {
+  display: none;
+}
+
+.chatToggle { color: white; }
+.chatMessages { min-height: 0; overflow: auto; }
+.askForm, .askForm label { display: grid; gap: var(--spacing-2); }
+.askForm input {
+  padding: var(--spacing-2) var(--spacing-3);
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+}
+.askForm button, .anotherQuestion { justify-self: start; padding: var(--spacing-2); }
+.anotherQuestion { display: block; }

@@ -178,7 +178,7 @@ const ProductDetailsPage = () => {
               <>
                 <span className={styles.originalPrice}>${displayOriginalPrice}</span>
                 <span className={styles.salePrice}>${displayPrice}</span>
-                <span className={styles.discountBadge}>-{discountPercent}%</span>
+                <span className={styles.discountBadge}>-{Math.round(discountPercent)}%</span>
               </>
             ) : (
               <span className={styles.productPrice}>${displayPrice}</span>

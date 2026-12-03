@@ -66,6 +66,8 @@ export default function OrderPaymentPage() {
     {!current && <p role="status">{t('orders.loading')}</p>}
     {current && !order && <p role="alert">{t('orders.unavailable')}</p>}
     {order?.status === 'awaiting_payment' && <>
+      <p className={styles.itemCount}><span>{t('support.orderNumber')}</span><strong>№ {order.displayNumber}</strong></p>
+      <p className={styles.itemCount}><span>{t('checkout.paymentMethod')}</span><strong>{t('checkout.onlineCard')}</strong></p>
       <p className={styles.subtotal}><span>{t('checkout.finalTotal')}</span><strong>{formatOrderMoney(order.totals.totalMinor, order.currency, i18n.language)}</strong></p>
       <p className={styles.priceNote}>{t('orders.onlinePayment.paymentTerms')}</p>
       {expiresAt && <p className={styles.priceNote}>{t('orders.onlinePayment.payBefore', {
@@ -74,7 +76,7 @@ export default function OrderPaymentPage() {
       {order.paymentSnapshot.status === 'sandbox_declined' && <p role="alert" className={styles.priceNote}>{t('orders.onlinePayment.declined')}</p>}
       {error && <p role="alert" className={styles.priceNote}>{t('orders.onlinePayment.unavailable')}</p>}
       <div className={styles.paymentActions}>
-        <Button disabled={pending} onClick={() => pay('success')}>{t('orders.onlinePayment.pay')}</Button>
+        <Button disabled={pending} onClick={() => pay('success')}>{t('orders.onlinePayment.pay', { amount: formatOrderMoney(order.totals.totalMinor, order.currency, i18n.language) })}</Button>
         <Button disabled={pending} variant="secondary" onClick={() => pay('cancel')}>{t('orders.onlinePayment.cancel')}</Button>
       </div>
     </>}

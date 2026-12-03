@@ -5,7 +5,7 @@ import { useSelector } from 'react-redux';
 import { Button, Card } from '../../shared/ui';
 import { customerTool } from '../../features/account/api/customerTools';
 import { selectCanCustomerSignIn } from '../../features/auth/store/authSlice';
-import { minimumPasswordLength } from '../../../server/auth/passwordPolicy';
+import { minimumPasswordLength, passwordPattern } from '../../../server/auth/passwordPolicy';
 import authStyles from '../../features/auth/components/AuthField.module.css';
 import formStyles from '../../features/auth/components/LoginForm.module.css';
 import styles from '../LoginPage/LoginPage.module.css';
@@ -43,7 +43,7 @@ export default function ForgotPasswordPage() {
           <div className={authStyles.field}>
             <label htmlFor="recovery-new-password">{t('account.tools.newPassword')}</label>
             <input id="recovery-new-password" className={authStyles.input} type="password" name="password" autoComplete="new-password"
-              required minLength={minimumPasswordLength} maxLength={128} aria-describedby="recovery-password-requirements" />
+              required minLength={minimumPasswordLength} pattern={passwordPattern} maxLength={128} aria-describedby="recovery-password-requirements" />
             <small id="recovery-password-requirements" className={authStyles.hint}>{t('auth.validation.shortPassword')}</small>
           </div>
           {state === 'error' && <p role="alert" className={formStyles.formError}>{t('auth.recovery.failed')}</p>}

@@ -9,6 +9,10 @@ import { clearCart, linkPendingOrder, removeFromCart, resolvePendingOrder } from
 import { orderService } from '../../features/orders/api/orderService';
 import styles from './CheckoutPage.module.css';
 
+const displayStreet = address => address.street.split(',').map(part => part.trim()).filter((part, index, entries) =>
+      part && part.toLocaleLowerCase() !== address.city.toLocaleLowerCase() &&
+      entries.findIndex(value => value.toLocaleLowerCase() === part.toLocaleLowerCase()) === index).join(', ');
+
 export default function CheckoutPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -25,6 +29,7 @@ export default function CheckoutPage() {
   const preview = checkoutService.preview(cartItems);
   const [request, setRequest] = useState({ city: '' });
   const [result, setResult] = useState(null);
+  const cities = result?.quote?.cities ?? [];
   const [addresses, setAddresses] = useState([]);
   const [contact, setContact] = useState(null);
   const [recipient, setRecipient] = useState();
@@ -36,7 +41,7 @@ export default function CheckoutPage() {
   const [orderStatus, setOrderStatus] = useState('');
   const [pendingCheck, setPendingCheck] = useState(null);
   const pendingCheckId = pendingCheck?.id === pendingOrder?.id ? pendingCheck?.status : null;
-  const current = result?.items === cartItems && result?.request === request ? result.quote : null;
+  const current = result?.items === cartItems ? result.quote : null;
 
   useEffect(() => {
     if (!customer) return;
@@ -48,7 +53,7 @@ export default function CheckoutPage() {
         if (!addressWasEdited.current && result.addresses.length === 1) {
           const [address] = result.addresses;
           setAddressId(address.id);
-          setStreet(address.street);
+          setStreet(displayStreet(address));
           setCityDraft(address.city);
           setRequest({ city: address.city });
         }
@@ -67,6 +72,13 @@ export default function CheckoutPage() {
     });
     return () => controller.abort();
   }, [cartItems, request]);
+
+  useEffect(() => {
+    const city = cityDraft.trim();
+    if (city === request.city) return;
+    const timeout = setTimeout(() => setRequest({ city }), 350);
+    return () => clearTimeout(timeout);
+  }, [cityDraft, request.city]);
 
   useEffect(() => { headingRef.current?.focus(); }, []);
   useEffect(() => {
@@ -134,21 +146,13 @@ export default function CheckoutPage() {
     const format = minor => money.format(minor / 100);
     const selected = current.delivery.find(method => method.id === deliveryId);
     const deliveryAvailable = current.delivery.length > 0;
-    function setCity(value) {
-      const draft = value.trim();
-      if (!draft) return;
-      const canonical = current.cities.find(city => city.toLocaleLowerCase() === draft.toLocaleLowerCase()) ?? draft;
-      setCityDraft(canonical);
-      setDeliveryId('');
-      setRequest({ city: canonical });
-    }
+    const sameCity = cityDraft.trim() === request.city && result.request === request;
     async function placeOrder(event) {
       event.preventDefault();
       if (!selected || pending.current) return;
       const input = Object.fromEntries(new FormData(event.currentTarget));
       const options = {
         ...input, deliveryId, expectedTotalMinor: selected.totalMinor,
-        ...(current.reviewOrdersOnly ? { payment: 'online' } : {}),
         ...(request.city ? { city: request.city } : {}),
       };
       const key = JSON.stringify({ items: cartItems, options });
@@ -186,35 +190,33 @@ export default function CheckoutPage() {
               setAddressId(id);
               const address = addresses.find(item => item.id === id);
               if (address) {
-                setStreet(address.street);
-                setCity(address.city);
+                setStreet(displayStreet(address));
+                setCityDraft(address.city);
+                setDeliveryId('');
               } else setStreet('');
             }}>
               <option value="">{t('checkout.enterAddress')}</option>
-              {addresses.map(address => <option key={address.id} value={address.id}>{address.city}, {address.street}</option>)}
+              {addresses.map(address => <option key={address.id} value={address.id}>{[address.city, displayStreet(address)].filter(Boolean).join(', ')}</option>)}
             </select>
           </label>}
-          {current.cities.length > 0 && <form className={styles.cityForm} onSubmit={event => {
-            event.preventDefault();
-            setCity(cityDraft);
-          }}>
-            <label className={styles.nameField}>
-              {t('checkout.city')}
-              <input value={cityDraft} autoComplete="address-level2" maxLength={80}
-                required placeholder={t('checkout.cityPlaceholder')} onChange={event => {
-                  addressWasEdited.current = true;
-                  setCityDraft(event.target.value);
-                  setAddressId('');
-                  setStreet('');
-                  setDeliveryId('');
-                }} />
-            </label>
-            <button className={styles.citySearch} type="submit">{t('checkout.findDelivery')}</button>
-          </form>}
-          {request.city && cityDraft === request.city && !deliveryAvailable && <p role="status" className={styles.priceNote}>
+          {cities.length > 0 && <label className={styles.nameField}>
+            {t('checkout.city')}
+            <input value={cityDraft} autoComplete="address-level2" maxLength={80} list="checkout-cities"
+              placeholder={t('checkout.cityPlaceholder')} onChange={event => {
+                addressWasEdited.current = true;
+                setCityDraft(event.target.value);
+                setAddressId('');
+                setStreet('');
+                setDeliveryId('');
+              }} />
+            <datalist id="checkout-cities">
+              {cities.map(city => <option key={city} value={city} />)}
+            </datalist>
+          </label>}
+          {request.city && sameCity && !deliveryAvailable && <p role="status" className={styles.priceNote}>
             {t('checkout.cityUnavailable', { city: request.city })}
           </p>}
-          {deliveryAvailable && cityDraft === request.city && <fieldset className={styles.methods}>
+          {deliveryAvailable && sameCity && <fieldset className={styles.methods}>
             <legend>{t('checkout.chooseReceiving')}</legend>
             {current.delivery.map(method => <label className={styles.deliveryOption} key={method.id}>
               <input type="radio" name="delivery" value={method.id} checked={deliveryId === method.id} onChange={() => setDeliveryId(method.id)} />
@@ -239,16 +241,18 @@ export default function CheckoutPage() {
                 <input name="address" value={street} onChange={event => setStreet(event.target.value)} autoComplete="street-address" minLength={8} maxLength={240} required />
               </label>
             </>}
-            {current.reviewOrdersOnly ? (
-              <p className={styles.methodSummary}><b>{t('checkout.paymentMethod')}</b><span>{t('checkout.onlinePayment')}</span></p>
-            ) : (
-              <fieldset className={styles.methods} disabled={orderStatus === 'pending'}>
-                <legend>{t('checkout.paymentMethod')}</legend>
-                {current.canPayOnline && <label><input type="radio" name="payment" value="online" required />{t('checkout.onlineCard')}</label>}
-                <label><input type="radio" name="payment" value="card_on_delivery" required />{t('checkout.cardOnDelivery')}</label>
-                <label><input type="radio" name="payment" value="cash_on_delivery" required />{t('checkout.cashOnDelivery')}</label>
-              </fieldset>
-            )}
+            <fieldset className={styles.methods} disabled={orderStatus === 'pending'}>
+              <legend>{t('checkout.paymentMethod')}</legend>
+              {current.canPayOnline && <label className={styles.deliveryOption}>
+                <input type="radio" name="payment" value="online" required />{t('checkout.onlineCard')}
+              </label>}
+              <label className={styles.deliveryOption}>
+                <input type="radio" name="payment" value="card_on_delivery" required />{t('checkout.cardOnDelivery')}
+              </label>
+              <label className={styles.deliveryOption}>
+                <input type="radio" name="payment" value="cash_on_delivery" required />{t('checkout.cashOnDelivery')}
+              </label>
+            </fieldset>
             {orderStatus && orderStatus !== 'pending' && <div role="alert" className={styles.priceNote}>
               <p>{t(`checkout.orderErrors.${['stock', 'price_changed', 'validation', 'unauthorized'].includes(orderStatus) ? orderStatus : 'unavailable'}`)}</p>
               {['stock', 'price_changed'].includes(orderStatus) && <button type="button" className={styles.confirm} onClick={() => {
@@ -282,7 +286,7 @@ export default function CheckoutPage() {
           </p>}
           {selected && current.canPlaceOrder && customer && <>
             <button type="submit" form="checkout-order" className={styles.confirm} disabled={orderStatus === 'pending'}>
-              {t(orderStatus === 'pending' ? 'checkout.placing' : current.reviewOrdersOnly ? 'checkout.toPayment' : 'checkout.placeOrder')}
+              {t(orderStatus === 'pending' ? 'checkout.placing' : 'checkout.placeOrder')}
             </button>
             {current.reviewOrdersOnly && <p className={styles.paymentTerms}>{t('checkout.orderTerms')}</p>}
           </>}

@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../shared/ui';
 import { customerTool } from '../../features/account/api/customerTools';
-import { minimumPasswordLength } from '../../../server/auth/passwordPolicy';
+import { minimumPasswordLength, passwordPattern } from '../../../server/auth/passwordPolicy';
 import AccountPlaceholder from './AccountPlaceholder';
 import styles from './AccountPage.module.css';
 
@@ -97,7 +97,7 @@ function CustomerTools({ section }) {
       <label className={styles.field}>{t('account.tools.currentPassword')}<input type="password" name="currentPassword" autoComplete="current-password" maxLength={128} required /></label>
       <div className={styles.field}>
         <label htmlFor="settings-new-password">{t('account.tools.newPassword')}</label>
-        <input id="settings-new-password" type="password" name="newPassword" autoComplete="new-password" minLength={minimumPasswordLength} maxLength={128} required aria-describedby="new-password-requirements" />
+        <input id="settings-new-password" type="password" name="newPassword" autoComplete="new-password" minLength={minimumPasswordLength} pattern={passwordPattern} maxLength={128} required aria-describedby="new-password-requirements" />
         <small id="new-password-requirements">{t('auth.validation.shortPassword')}</small>
       </div>
       <Button type="submit" disabled={busy}>{t('account.tools.changePassword')}</Button>
