@@ -4,7 +4,7 @@
 
 - Основная версия развивается в ветке `main`.
 - Версия для портфолио CREATOR дорабатывается и развёртывается из ветки `portfolio-shop`.
-- Адрес магазина: https://creatorstudy.alwaysdata.net/mymyshop/. Следующий выпуск готовится к проверке.
+- Адрес магазина: https://creatorstudy.alwaysdata.net/mymyshop/. Развёрнутая версия — `d897ae436940f02976081225060a6c080d062a29`.
 
 ## Серверная демо-сессия (SHOP-AUTH-SESSION-02)
 
