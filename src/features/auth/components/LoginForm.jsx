@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Card } from '../../../shared/ui';
 import { startSession, selectCanCustomerSignIn, selectCanDemoSignIn, selectSessionStatus } from '../store/authSlice';
 import { useSessionRetry } from '../model/useSessionRetry';
+import { minimumPasswordLength } from '../../../../server/auth/passwordPolicy';
 import RetryButton from './RetryButton';
 import AuthField from './AuthField';
 import styles from './LoginForm.module.css';
@@ -44,7 +45,7 @@ export default function LoginForm({ kind = 'login' }) {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) nextErrors.email = 'invalidEmail';
     if (!values.password) nextErrors.password = 'required';
     else if ([...values.password].length > 128) nextErrors.password = 'longPassword';
-    else if (registering && [...values.password].length < 12) nextErrors.password = 'shortPassword';
+    else if (registering && [...values.password].length < minimumPasswordLength) nextErrors.password = 'shortPassword';
     if (registering && !displayName) nextErrors.displayName = 'required';
     else if (registering && displayName.length > 80) nextErrors.displayName = 'longName';
     setErrors(nextErrors);
@@ -75,8 +76,7 @@ export default function LoginForm({ kind = 'login' }) {
     {showForm && <form className={styles.form} onSubmit={submit} noValidate onChange={() => { setErrors({}); if (state !== 'submitting') setState('idle'); }}>
         {registering && <AuthField name="displayName" label={t('auth.displayName')} autoComplete="name" error={errors.displayName} inputRef={displayNameRef} />}
         <AuthField name="email" label={t('auth.email')} type="email" autoComplete="username" error={errors.email} inputRef={emailRef} />
-        {registering && !errors.password && <p id="password-hint">{t('auth.validation.shortPassword')}</p>}
-        <AuthField hintId={registering && !errors.password ? 'password-hint' : undefined} name="password" label={t('auth.password')} type="password" autoComplete={registering ? 'new-password' : 'current-password'} error={errors.password} inputRef={passwordRef} />
+        <AuthField hint={registering ? t('auth.validation.shortPassword') : undefined} name="password" label={t('auth.password')} type="password" autoComplete={registering ? 'new-password' : 'current-password'} error={errors.password} inputRef={passwordRef} />
         {state === 'invalid_credentials' && <p role="alert" className={styles.formError}>{t('auth.invalidCredentials')}</p>}
         {state === 'conflict' && <p role="alert" className={styles.formError}>{t('auth.accountExists')}</p>}
         {state === 'rate_limit' && <p role="alert" className={styles.formError}>{t('auth.rateLimit')}</p>}
@@ -87,6 +87,7 @@ export default function LoginForm({ kind = 'login' }) {
     {kind === 'login' && sessionStatus === 'unavailable' && <div role="alert" className={`${styles.formError} ${styles.retryError}`}><p>{t('auth.sessionUnavailable')}</p><RetryButton onClick={retry.run} pending={retry.pending} /></div>}
     {kind !== 'login' && <Link className={styles.backLink} to={params.get("next") === "/checkout" ? "/login?next=/checkout" : "/login"}><span aria-hidden="true">←</span>{t('auth.backToLogin')}</Link>}
     {kind === 'login' && canCustomerSignIn && <Link className={styles.backLink} to={params.get("next") === "/checkout" ? "/register?next=/checkout" : "/register"}>{t('auth.register.submit')}</Link>}
+    {kind === 'login' && canCustomerSignIn && <Link className={styles.backLink} to="/forgot-password">{t('auth.recovery.title')}</Link>}
     {kind === 'login' && !canCustomerSignIn && <p className={styles.demoInfo}>{t('auth.realDemoNotice')}</p>}
   </Card>;
 }

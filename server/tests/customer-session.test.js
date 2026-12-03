@@ -10,6 +10,34 @@ const headers = { origin: config.publicOrigin };
 const credentials = { email: 'buyer@example.test', password: 'Selected password 42' };
 const cookie = response => response.headers['set-cookie'].split(';')[0];
 
+test('recovery replaces a password once and closes previous sessions', async t => {
+  const { db } = temporaryDatabase(t);
+  const app = buildApp({ config, db, logger: false });
+  t.after(() => app.close());
+  const send = (url, payload, requestHeaders = headers) => app.inject({
+    method: 'POST', url: '/api/v1/' + url, headers: requestHeaders, payload,
+  });
+  const created = await send('customers', { ...credentials, displayName: 'Customer' });
+  const ownerHeaders = { ...headers, cookie: cookie(created) };
+  const issue = await send('customer/recovery-code', { password: credentials.password }, ownerHeaders);
+  assert.equal(issue.statusCode, 200);
+  assert.equal(issue.headers['cache-control'], 'no-store');
+  const { code } = issue.json();
+  assert.match(code, /^[A-Za-z0-9_-]{32}$/);
+  assert.notEqual(db.prepare('SELECT code_hash FROM customer_recovery_codes').get().code_hash, code);
+  const password = 'A different selected passphrase';
+  const recover = (input, requestHeaders = headers) => send('customer/recover', {
+    email: credentials.email, code: input, password,
+  }, requestHeaders);
+  assert.equal((await recover(code, { origin: 'https://elsewhere.example' })).statusCode, 403);
+  assert.equal((await recover('a'.repeat(32))).statusCode, 401);
+  assert.equal((await recover(code)).statusCode, 204);
+  assert.equal((await recover(code)).statusCode, 401);
+  assert.equal((await app.inject({ url: '/api/v1/me', headers: ownerHeaders })).statusCode, 401);
+  assert.equal((await send('session', credentials)).statusCode, 401);
+  assert.equal((await send('session', { ...credentials, password })).statusCode, 201);
+});
+
 test('a customer can register, use the profile, sign out and sign in after restart', async t => {
   const { db, databasePath } = temporaryDatabase(t);
   const app = buildApp({ config, db, logger: false });

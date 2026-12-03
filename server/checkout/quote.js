@@ -4,7 +4,7 @@ const money = value => Number.isSafeInteger(value) && value >= 0 && value <= 100
 const text = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 const productKey = ({ source, id }) => `${source}:${id}`;
 
-export function loadCheckoutCatalog(path) {
+export function loadCheckoutCatalog(path, { allowReviewCourier = false } = {}) {
   if (!path) return null;
   const catalog = JSON.parse(readFileSync(path, 'utf8'));
   if (!catalog || !/^[A-Z]{3}$/.test(catalog.currency) ||
@@ -37,7 +37,10 @@ export function loadCheckoutCatalog(path) {
     if (method.type === 'courier' && !method.cities && !method.postalPrefixes) throw new Error('Invalid delivery coverage');
     methods.add(method.id);
   }
-  return { currency: catalog.currency, products, delivery: catalog.delivery };
+  const reviewCourier = allowReviewCourier
+    ? catalog.delivery.find(method => method.type === 'courier')
+    : null;
+  return { currency: catalog.currency, products, delivery: catalog.delivery, reviewCourier };
 }
 
 export const quoteSchema = {
@@ -84,18 +87,21 @@ export function calculateQuote(catalog, { items, postalCode, city }, reserved = 
   for (const [lineKey, item] of pricedQuantities) {
     const product = catalog.products.get(productKey(item));
     const unitMinor = item.pricing === 'sale' ? product.saleMinor ?? product.unitMinor : product.unitMinor;
-    lines.push({ ...item, lineKey, title: product.title, unitMinor, totalMinor: unitMinor * item.quantity });
+    lines.push({ ...item, lineKey, title: product.title, image: product.image, unitMinor, totalMinor: unitMinor * item.quantity });
   }
 
   const subtotalMinor = lines.reduce((sum, line) => sum + line.totalMinor, 0);
   const cities = [...new Set(catalog.delivery.flatMap(method => method.cities ?? []))];
-  const delivery = catalog.delivery.filter(method => {
+  const available = catalog.delivery.filter(method => {
     if (city) return method.cities?.includes(city) ?? method.type === 'pickup';
     if (method.type === 'pickup') return !method.cities;
     return postalCode && method.postalPrefixes?.some(prefix => postalCode.startsWith(prefix));
-  })
-    .map(({ id, type, label, address, priceMinor, daysMin, daysMax }) => ({
-      id, type, label, address, priceMinor, daysMin, daysMax, totalMinor: subtotalMinor + priceMinor,
-    }));
+  });
+  if (catalog.reviewCourier && city && /\p{L}/u.test(city) && !available.some(method => method.type === 'courier')) {
+    available.push(catalog.reviewCourier);
+  }
+  const delivery = available.map(({ id, type, label, address, priceMinor, daysMin, daysMax }) => ({
+    id, type, label, address, priceMinor, daysMin, daysMax, totalMinor: subtotalMinor + priceMinor,
+  }));
   return { currency: catalog.currency, lines, subtotalMinor, delivery, cities, quantities: [...quantities.values()] };
 }

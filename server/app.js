@@ -5,6 +5,7 @@ import { createProfileRepository } from './profile/profileRepository.js';
 import { createProfileService } from './profile/profileService.js';
 import { resolveActor } from './auth/resolveActor.js';
 import { readSessionCookie, sessionCookie, cookieName } from './auth/cookie.js';
+import { minimumPasswordLength } from './auth/passwordPolicy.js';
 import { createSessionRepository } from './auth/sessionRepository.js';
 import { createSessionService } from './auth/sessionService.js';
 import { createDemoIdentityVerifier } from './auth/demoIdentityVerifier.js';
@@ -55,10 +56,10 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
   const sessionService = createSessionService(createSessionRepository(db));
   const verifyDemoIdentity = createDemoIdentityVerifier(db);
   const customerIdentity = createCustomerIdentity(db);
-  const checkoutCatalog = loadCheckoutCatalog(config.checkoutCatalogPath);
   const onlineEnabled = config.enableSandboxPayment === true && config.appEnv !== 'production';
   const reviewOrdersOnly = config.reviewOrdersOnly === true;
-  const orders = createOrderRepository(db, checkoutCatalog, onlineEnabled);
+  const checkoutCatalog = loadCheckoutCatalog(config.checkoutCatalogPath, { allowReviewCourier: reviewOrdersOnly && onlineEnabled });
+  const orders = createOrderRepository(db, checkoutCatalog, onlineEnabled, { simulateFulfillment: reviewOrdersOnly && onlineEnabled });
   const customerTools = createCustomerTools(db, orders);
   const customerAvatars = createCustomerAvatars(db);
   const ordersEnabled = Boolean(config.enableCustomerOrders && checkoutCatalog && (!reviewOrdersOnly || onlineEnabled));
@@ -159,6 +160,11 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     const id = requireCustomer(request, reply);
     return id ? { addresses: customerTools.addresses(id) } : reply;
   });
+  app.get('/api/v1/customer/checkout', (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    const id = requireCustomer(request, reply);
+    return id ? { addresses: customerTools.addresses(id), contact: orders?.contact(id) ?? null } : reply;
+  });
   app.post('/api/v1/customer/addresses', { schema: { body: {
     type: 'object', required: ['city', 'street'], additionalProperties: false,
     properties: {
@@ -177,6 +183,33 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     if (!id) return reply;
     customerTools.removeAddress(id, request.params.id);
     return reply.code(204).send();
+  });
+  app.post('/api/v1/customer/recovery-code', { schema: { body: {
+    type: 'object', required: ['password'], additionalProperties: false,
+    properties: { password: credentialProperties.password },
+  } } }, async (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    const id = requireCustomerMutation(request, reply);
+    if (!id) return reply;
+    if (!allowCustomerAttempt(request.ip)) return sendError(reply, 429, 'rate_limit', request.id);
+    const code = await customerIdentity.issueRecoveryCode(id, request.body.password);
+    return code ? { code } : sendError(reply, 401, 'invalid_credentials', request.id);
+  });
+  app.post('/api/v1/customer/recover', { schema: { body: {
+    type: 'object', required: ['email', 'code', 'password'], additionalProperties: false,
+    properties: {
+      email: credentialProperties.email,
+      code: { type: 'string', pattern: '^[A-Za-z0-9_-]{32}$' },
+      password: { ...credentialProperties.password, minLength: minimumPasswordLength },
+    },
+  } } }, async (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    if (!requireOrigin(request, reply)) return reply;
+    if (!customerEnabled) return sendError(reply, 403, 'forbidden', request.id);
+    if (!allowCustomerAttempt(request.ip)) return sendError(reply, 429, 'rate_limit', request.id);
+    const { email, code, password } = request.body;
+    const changed = await customerIdentity.resetPassword(email, code, password);
+    return changed ? reply.code(204).send() : sendError(reply, 401, 'invalid_credentials', request.id);
   });
   app.get('/api/v1/customer/reviews', (request, reply) => {
     const id = requireCustomer(request, reply);
@@ -202,7 +235,7 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     type: 'object', required: ['currentPassword', 'newPassword'], additionalProperties: false,
     properties: {
       currentPassword: credentialProperties.password,
-      newPassword: { ...credentialProperties.password, minLength: 12 },
+      newPassword: { ...credentialProperties.password, minLength: minimumPasswordLength },
     },
   } } }, async (request, reply) => {
     const id = requireCustomerMutation(request, reply);
@@ -291,7 +324,7 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     type: 'object', additionalProperties: false, required: ['email', 'password', 'displayName'],
     properties: {
       ...credentialProperties,
-      password: { ...credentialProperties.password, minLength: 12 },
+      password: { ...credentialProperties.password, minLength: minimumPasswordLength },
       displayName: { type: 'string', minLength: 1, maxLength: 80, pattern: '\\S' },
     },
   } } }, async (request, reply) => {

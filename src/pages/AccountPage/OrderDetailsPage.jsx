@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { orderService } from '../../features/orders/api/orderService';
-import { formatOrderDate, formatOrderMoney, orderSnapshotLabel } from '../../features/orders/model/orderPresentation';
+import { formatOrderDate, formatOrderMoney, orderItemImage, orderSnapshotLabel } from '../../features/orders/model/orderPresentation';
 import ProductImage from '../../features/products/components/ProductImage';
 import styles from './OrdersPage.module.css';
 
@@ -15,12 +15,23 @@ export default function OrderDetailsPage() {
   const [result, setResult] = useState({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => { setResult({ status: 'loading' }); setAttempt((value) => value + 1); }, []);
+  const followFulfillment = result.data?.id === orderId && result.data.reviewFulfillment && result.data.status !== 'delivered';
 
   useEffect(() => {
     let active = true;
     orderService.getOrder(orderId, customer).then((value) => { if (active) setResult(value); });
     return () => { active = false; };
   }, [orderId, attempt, customer]);
+  useEffect(() => {
+    if (!customer || !followFulfillment) return;
+    let active = true;
+    const timer = setInterval(() => {
+      orderService.getOrder(orderId, true).then(value => {
+        if (active && value.status === 'success') setResult(value);
+      });
+    }, 5000);
+    return () => { active = false; clearInterval(timer); };
+  }, [customer, followFulfillment, orderId]);
 
   if (result.status === 'loading') return <p role="status">{t('orders.loading')}</p>;
   if (result.status === 'error') return <div className={styles.state} role="alert">
@@ -45,12 +56,16 @@ export default function OrderDetailsPage() {
         <time dateTime={order.placedAt}>{formatOrderDate(order.placedAt, i18n.language)}</time>
         <span className={`${styles.status} ${styles[order.status]}`}>{t(`orders.status.${order.status}`)}</span>
       </div>
+      {customer && order.status === 'awaiting_payment' && (
+        <Link className={styles.payLink} to={`/account/orders/${order.id}/payment`}>{t('orders.onlinePayment.resume')}</Link>
+      )}
+      {customer && order.paymentSnapshot?.status === 'payment_expired' && <p>{t('orders.paymentStatus.payment_expired')}</p>}
     </header>
     <section className={styles.section} aria-labelledby="order-items-title">
       <h2 id="order-items-title">{t('orders.itemsTitle')}</h2>
       <ul className={styles.itemList}>
         {order.items.map((item, index) => <li className={styles.item} key={`${item.productId ?? 'snapshot'}-${index}`}>
-          <ProductImage src={item.imageSnapshot} alt={item.titleSnapshot} width={88} height={88} />
+          <ProductImage src={orderItemImage(item)} alt={item.titleSnapshot} width={88} height={88} />
           <div className={styles.itemCopy}>
             <h3>{item.titleSnapshot}</h3>
             <p>{t('orders.unitPrice')}: {money(item.unitPriceMinor)} · {t('orders.quantity')}: {item.quantity}</p>
@@ -73,13 +88,13 @@ export default function OrderDetailsPage() {
         <p>{orderSnapshotLabel(order.deliverySnapshot.recipientLabel, i18n.language)}</p>
         <address>{order.deliverySnapshot.addressLines.map((line) => <span key={line}>{line}<br /></span>)}</address>
         <p>{t('orders.deliveryMethod')}: {orderSnapshotLabel(order.deliverySnapshot.methodLabel, i18n.language)}</p>
+        {order.reviewFulfillment && <p>{t('orders.shippingWithoutDispatch')}</p>}
       </section>}
       {order.paymentSnapshot && <section className={styles.section} aria-labelledby="order-payment-title">
         <h2 id="order-payment-title">{t('orders.paymentTitle')}</h2>
         <p>{orderSnapshotLabel(order.paymentSnapshot.methodLabel, i18n.language)}</p>
         {order.paymentSnapshot.status === 'due_on_delivery' && <p>{t('orders.dueOnDelivery')}</p>}
         {customer && order.paymentSnapshot.status !== 'due_on_delivery' && <p>{t(`orders.paymentStatus.${order.paymentSnapshot.status}`)}</p>}
-        {customer && order.status === 'awaiting_payment' && <Link to={`/account/orders/${order.id}/payment`}>{t('orders.onlinePayment.resume')}</Link>}
       </section>}
     </div>}
   </div>;

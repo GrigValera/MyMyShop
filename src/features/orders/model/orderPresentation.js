@@ -10,3 +10,11 @@ export const countOrderItems = (order) => order.items.reduce((sum, item) => sum 
 
 export const orderSnapshotLabel = (value, language) => typeof value === 'string'
   ? value : value?.[language === 'en' ? 'en' : 'ru'];
+import { getDemoProductById } from '../../products/data/demoProducts';
+
+
+export function orderItemImage(item) {
+  if (item.imageSnapshot) return item.imageSnapshot;
+  const fallback = /^demo:([0-9]+)$/.exec(item.productId);
+  return fallback ? getDemoProductById(fallback[1])?.thumbnail : undefined;
+}

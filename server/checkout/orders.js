@@ -25,9 +25,23 @@ export const orderSchema = {
 const paymentWindow = 30 * 60 * 1000;
 const expirationCutoff = () => new Date(Date.now() - paymentWindow).toISOString();
 const expired = order => order.status === 'awaiting_payment' && order.placedAt <= expirationCutoff();
-const present = order => expired(order) ? { ...order, status: 'cancelled', paymentSnapshot: { ...order.paymentSnapshot, status: 'payment_expired' } } : order;
+function present(order) {
+  const fulfillment = order.reviewFulfillment;
+  if (fulfillment && order.status !== 'delivered') {
+    const now = new Date().toISOString();
+    if (now >= fulfillment.completedAt) return { ...order, status: 'delivered' };
+    if (order.status === 'processing' && now >= fulfillment.readyAt) {
+      return { ...order, status: order.deliverySnapshot.type === 'pickup' ? 'ready_for_pickup' : 'shipped' };
+    }
+  }
+  if (expired(order)) return { ...order, status: 'cancelled', paymentSnapshot: { ...order.paymentSnapshot, status: 'payment_expired' } };
+  if (order.status !== 'awaiting_payment') return order;
+  return { ...order, paymentSnapshot: {
+    ...order.paymentSnapshot, expiresAt: new Date(Date.parse(order.placedAt) + paymentWindow).toISOString(),
+  } };
+}
 
-export function createOrderRepository(db, catalog, onlineEnabled) {
+export function createOrderRepository(db, catalog, onlineEnabled, { simulateFulfillment = false } = {}) {
   const reservedQuantity = db.prepare(`
     SELECT coalesce(sum(stock.quantity), 0) AS count FROM ordered_stock stock
     JOIN customer_orders orders ON orders.id = stock.order_id
@@ -36,6 +50,7 @@ export function createOrderRepository(db, catalog, onlineEnabled) {
       AND (json_extract(orders.details, '$.status') <> 'awaiting_payment' OR orders.placed_at > ?)`);
   const reserved = (source, id) => reservedQuantity.get(source, id, expirationCutoff()).count;
   const list = db.prepare('SELECT details FROM customer_orders WHERE actor_id = ? ORDER BY placed_at DESC, id DESC');
+  const latest = db.prepare('SELECT details FROM customer_orders WHERE actor_id = ? ORDER BY placed_at DESC, id DESC LIMIT 1');
   const listForOperator = db.prepare(`SELECT details FROM customer_orders
     WHERE json_extract(details, '$.status') IN ('processing', 'ready_for_pickup', 'shipped', 'delivered')
     ORDER BY placed_at DESC, id DESC`);
@@ -66,7 +81,7 @@ export function createOrderRepository(db, catalog, onlineEnabled) {
       status: payload.payment === 'online' ? 'awaiting_payment' : 'processing', currency: quote.currency,
       items: quote.lines.map(line => ({
         productId: `${line.source}:${line.id}`, titleSnapshot: line.title, quantity: line.quantity, lineKey: line.lineKey,
-        unitPriceMinor: line.unitMinor, lineTotalMinor: line.totalMinor,
+        imageSnapshot: line.image, unitPriceMinor: line.unitMinor, lineTotalMinor: line.totalMinor,
       })),
       totals: { subtotalMinor: quote.subtotalMinor, deliveryMinor: delivery.priceMinor, totalMinor: delivery.totalMinor },
       deliverySnapshot: {
@@ -87,16 +102,24 @@ export function createOrderRepository(db, catalog, onlineEnabled) {
     if (order.paymentSnapshot.status === 'sandbox_paid' && outcome === 'success') return { order };
     if (order.status !== 'awaiting_payment') return { code: 'conflict' };
     if (outcome === 'success') {
+      const now = Date.now();
       order.status = 'processing';
       order.paymentSnapshot.status = 'sandbox_paid';
-      order.paymentSnapshot.paidAt = new Date().toISOString();
+      order.paymentSnapshot.paidAt = new Date(now).toISOString();
       order.paymentSnapshot.reference = randomUUID();
+      if (simulateFulfillment) {
+        order.reviewFulfillment = {
+          readyAt: new Date(now + 30_000).toISOString(),
+          completedAt: new Date(now + 60_000).toISOString(),
+        };
+      }
     } else if (outcome === 'cancel') {
       order.status = 'cancelled';
       order.paymentSnapshot.status = 'payment_cancelled';
     } else {
       order.paymentSnapshot.status = 'sandbox_declined';
     }
+    delete order.paymentSnapshot.expiresAt;
     update.run(JSON.stringify(order), actorId, id);
     return { order };
   });
@@ -115,11 +138,17 @@ export function createOrderRepository(db, catalog, onlineEnabled) {
     return { order };
   });
   return {
+    contact(actorId) {
+      const row = latest.get(actorId);
+      if (!row) return null;
+      const { recipientLabel, phone } = JSON.parse(row.details).deliverySnapshot;
+      return { name: recipientLabel, phone };
+    },
     reserved,
     place: (actorId, input) => place.immediate(actorId, input),
     pay: (actorId, id, outcome) => pay.immediate(actorId, id, outcome),
     fulfill: (id, action) => fulfill.immediate(id, action),
-    listForOperator: () => listForOperator.all().map(row => JSON.parse(row.details)),
+    listForOperator: () => listForOperator.all().map(row => present(JSON.parse(row.details))),
     list: actorId => list.all(actorId).map(row => present(JSON.parse(row.details))),
     find: (actorId, id) => {
       const row = find.get(actorId, id);

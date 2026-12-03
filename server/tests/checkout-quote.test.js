@@ -6,7 +6,7 @@ import test from 'node:test';
 import { buildApp } from '../app.js';
 import { temporaryDatabase, testConfig } from './helpers.js';
 
-function storefront(t, configured = true) {
+function storefront(t, configured = true, overrides = {}) {
   const { db, directory } = temporaryDatabase(t);
   const checkoutCatalogPath = join(directory, 'checkout.json');
   writeFileSync(checkoutCatalogPath, JSON.stringify({
@@ -21,7 +21,7 @@ function storefront(t, configured = true) {
     ],
   }));
   const config = { ...testConfig, enableCustomerSignIn: true, enableCustomerOrders: true, enableSandboxPayment: true,
-    checkoutCatalogPath: configured ? checkoutCatalogPath : undefined };
+    checkoutCatalogPath: configured ? checkoutCatalogPath : undefined, ...overrides };
   const app = buildApp({ db, config, logger: false });
   t.after(() => app.close());
   const quote = (payload, origin = testConfig.publicOrigin) => app.inject({
@@ -83,6 +83,39 @@ test('online checkout persists decline, settles once on retry and releases stock
   assert.equal((await pay(pending.id, 'cancel')).json().status, 'cancelled');
   assert.equal((await pay(pending.id, 'success')).statusCode, 409);
   assert.equal((await place(2)).statusCode, 201);
+});
+
+test('review checkout covers courier outside configured cities and completes without external delivery', async t => {
+  t.mock.timers.enable({ apis: ['Date'] });
+  const { app } = storefront(t, true, { reviewOrdersOnly: true });
+  const origin = testConfig.publicOrigin;
+  const account = await app.inject({
+    method: 'POST', url: '/api/v1/customers', headers: { origin },
+    payload: { email: 'courier@example.test', displayName: 'Courier customer', password: 'Selected password 42' },
+  });
+  const headers = { origin, cookie: account.headers['set-cookie'].split(';')[0] };
+  const input = {
+    items: [product(1)], city: 'Казань', address: 'Example Street 10', deliveryId: 'courier',
+    recipient: 'Courier customer', phone: '+70000000000', expectedTotalMinor: 44000, requestKey: randomUUID(),
+  };
+  const place = payment => app.inject({ method: 'POST', url: '/api/v1/orders', headers, payload: { ...input, payment } });
+  assert.equal((await place('cash_on_delivery')).statusCode, 400);
+  const created = await place('online');
+  assert.equal(created.statusCode, 201);
+  const { id } = created.json();
+  const path = '/api/v1/orders/' + id;
+  const read = () => app.inject({ url: path, headers }).then(response => response.json());
+  const pay = () => app.inject({ method: 'POST', url: path + '/payment', headers, payload: { outcome: 'success' } }).then(response => response.json());
+  assert.equal((await read()).status, 'awaiting_payment');
+  const paid = await pay();
+  assert.equal(paid.status, 'processing');
+  t.mock.timers.tick(30_000);
+  assert.equal((await read()).status, 'shipped');
+  t.mock.timers.tick(30_000);
+  assert.equal((await read()).status, 'delivered');
+  assert.equal((await pay()).paymentSnapshot.reference, paid.paymentSnapshot.reference);
+  const contact = await app.inject({ url: '/api/v1/customer/checkout', headers });
+  assert.deepEqual(contact.json().contact, { name: input.recipient, phone: input.phone });
 });
 
 test('a quoted line cannot exceed stock across duplicate entries or match an unrelated catalog by ID', async t => {

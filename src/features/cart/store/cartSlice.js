@@ -68,11 +68,27 @@ const cartSlice = createSlice({
     },
     clearCart: (state) => {
       state.items = [];
+      delete state.pendingOrder;
+    },
+    linkPendingOrder: (state, { payload }) => {
+      state.pendingOrder = payload;
+    },
+    resolvePendingOrder: (state, { payload }) => {
+      if (state.pendingOrder?.id !== payload.id) return;
+      if (payload.paid) {
+        for (const line of state.pendingOrder.items) {
+          const row = state.items.find(item => item.id === line.id && (item.source || 'demo') === line.source &&
+            item.hasDiscount === line.hasDiscount && item.price === line.price);
+          if (row) row.quantity = Math.max(0, row.quantity - line.quantity);
+        }
+        state.items = state.items.filter(item => item.quantity > 0);
+      }
+      delete state.pendingOrder;
     },
   },
 });
 
-export const { addToCart, decreaseProductQuantity, removeFromCart, updateQuantity, clearCart } = cartSlice.actions;
+export const { addToCart, decreaseProductQuantity, removeFromCart, updateQuantity, clearCart, linkPendingOrder, resolvePendingOrder } = cartSlice.actions;
 export const selectCartProductQuantity = (state, { product }) =>
   state.cart.items.reduce((sum, item) => sum + (item.id === product.id &&
     item.source === (product.source === 'api' ? 'api' : 'demo') ? item.quantity : 0), 0);

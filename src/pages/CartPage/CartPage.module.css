@@ -32,6 +32,7 @@
 .checkoutNote { color: var(--text-secondary); line-height: 1.5; }
 .checkoutBtn { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin-top: var(--spacing-4); padding: var(--spacing-3); border-radius: var(--radius-md); background: var(--color-primary); color: white; font-weight: var(--font-weight-semibold); line-height: 1.25; text-align: center; text-decoration: none; }
 .checkoutBtn:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+.checkoutBtn:hover, .checkoutBtn:focus-visible { background: var(--color-primary-dark); color: #fff; }
 @media (max-width: 1024px) {
   .cartContent { grid-template-columns: minmax(0, 1fr); }
   .cartSummary { position: static; }

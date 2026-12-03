@@ -22,7 +22,6 @@ const AboutPage = () => {
             <li>✓ {t('about.value1')}</li>
             <li>✓ {t('about.value2')}</li>
             <li>✓ {t('about.value3')}</li>
-            <li>✓ {t('about.value4')}</li>
           </ul>
         </section>
       </div>

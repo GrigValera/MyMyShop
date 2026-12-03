@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { orderService } from '../../features/orders/api/orderService';
-import { countOrderItems, formatOrderDate, formatOrderMoney } from '../../features/orders/model/orderPresentation';
+import { countOrderItems, formatOrderDate, formatOrderMoney, orderItemImage } from '../../features/orders/model/orderPresentation';
 import ProductImage from '../../features/products/components/ProductImage';
 import styles from './OrdersPage.module.css';
 
@@ -47,16 +47,21 @@ export default function OrdersPage() {
           </div>
           <div className={styles.orderBody}>
             <div className={styles.thumbnails} aria-hidden="true">
-              {order.items.slice(0, 2).map((item) => <ProductImage key={item.lineKey || item.productId} src={item.imageSnapshot} alt="" width={72} height={72} />)}
+              {order.items.slice(0, 2).map((item) => <ProductImage key={item.lineKey || item.productId} src={orderItemImage(item)} alt="" width={72} height={72} />)}
             </div>
             <div className={styles.summary}>
               <p>{order.items.map((item) => item.titleSnapshot).join(' · ')}</p>
               <span>{t('orders.itemCount', { count: countOrderItems(order) })}</span>
             </div>
           </div>
-          <Link className={styles.detailsLink} to={`/account/orders/${order.id}`}>
-            {t('orders.viewDetails', { number: order.displayNumber })}
-          </Link>
+          <div className={styles.orderActions}>
+            {customer && order.status === 'awaiting_payment' && (
+              <Link className={styles.payLink} to={`/account/orders/${order.id}/payment`}>{t('orders.onlinePayment.resume')}</Link>
+            )}
+            <Link className={styles.detailsLink} to={`/account/orders/${order.id}`}>
+              {t('orders.viewDetails', { number: order.displayNumber })}
+            </Link>
+          </div>
         </article>
       </li>)}
     </ol>}

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import styles from './DeliveryPage.module.css';
 
 const DeliveryPage = () => {
@@ -12,9 +13,8 @@ const DeliveryPage = () => {
   ];
 
   const deliveryOptions = [
-    { name: t('delivery.optionCourier'), price: 5.99, time: t('delivery.timeCourier') },
-    { name: t('delivery.optionPost'), price: 2.99, time: t('delivery.timePost') },
-    { name: t('delivery.optionPickup'), price: 0, time: t('delivery.timePickup') },
+    { name: t('delivery.optionCourier'), description: t('delivery.courierDetails') },
+    { name: t('delivery.optionPickup'), description: t('delivery.pickupDetails') },
   ];
 
   return (
@@ -40,8 +40,7 @@ const DeliveryPage = () => {
           {deliveryOptions.map((option) => (
             <div key={option.name} className={styles.optionCard}>
               <h3>{option.name}</h3>
-              <p className={styles.optionPrice}>{option.price === 0 ? t('delivery.free') : `$${option.price}`}</p>
-              <p className={styles.optionTime}>{option.time}</p>
+              <p className={styles.optionTime}>{option.description}</p>
             </div>
           ))}
         </div>
@@ -50,6 +49,7 @@ const DeliveryPage = () => {
       <section className={styles.info}>
         <h2>{t('delivery.additionalInfo')}</h2>
         <p>{t('delivery.additionalText')}</p>
+        <Link to="/account/orders">{t('account.orders')}</Link>
       </section>
     </div>
   );

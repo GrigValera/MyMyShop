@@ -3,8 +3,10 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { customerTool } from '../../features/account/api/customerTools';
+import { selectSessionUser } from '../../features/auth/store/authSlice';
 import { checkoutService } from '../../features/checkout/api/checkoutService';
-import { clearCart, removeFromCart } from '../../features/cart/store/cartSlice';
+import { clearCart, linkPendingOrder, removeFromCart, resolvePendingOrder } from '../../features/cart/store/cartSlice';
+import { orderService } from '../../features/orders/api/orderService';
 import styles from './CheckoutPage.module.css';
 
 export default function CheckoutPage() {
@@ -15,22 +17,42 @@ export default function CheckoutPage() {
   const pending = useRef(false);
   const submission = useRef(null);
   const placed = useRef(false);
+  const addressWasEdited = useRef(false);
   const cartItems = useSelector((state) => state.cart.items);
+  const pendingOrder = useSelector((state) => state.cart.pendingOrder);
   const customer = useSelector((state) => state.auth.mode === 'customer');
+  const user = useSelector(selectSessionUser);
   const preview = checkoutService.preview(cartItems);
   const [request, setRequest] = useState({ city: '' });
   const [result, setResult] = useState(null);
   const [addresses, setAddresses] = useState([]);
+  const [contact, setContact] = useState(null);
+  const [recipient, setRecipient] = useState();
+  const [phone, setPhone] = useState();
+  const [cityDraft, setCityDraft] = useState('');
+  const [addressId, setAddressId] = useState('');
   const [street, setStreet] = useState('');
   const [deliveryId, setDeliveryId] = useState('');
   const [orderStatus, setOrderStatus] = useState('');
+  const [pendingCheck, setPendingCheck] = useState(null);
+  const pendingCheckId = pendingCheck?.id === pendingOrder?.id ? pendingCheck?.status : null;
   const current = result?.items === cartItems && result?.request === request ? result.quote : null;
 
   useEffect(() => {
     if (!customer) return;
     const controller = new AbortController();
-    customerTool('addresses', 'GET', undefined, controller.signal).then(result => {
-      if (!controller.signal.aborted) setAddresses(result.addresses);
+    customerTool('checkout', 'GET', undefined, controller.signal).then(result => {
+      if (!controller.signal.aborted) {
+        setAddresses(result.addresses);
+        setContact(result.contact);
+        if (!addressWasEdited.current && result.addresses.length === 1) {
+          const [address] = result.addresses;
+          setAddressId(address.id);
+          setStreet(address.street);
+          setCityDraft(address.city);
+          setRequest({ city: address.city });
+        }
+      }
     }).catch(() => {});
     return () => controller.abort();
   }, [customer]);
@@ -47,11 +69,39 @@ export default function CheckoutPage() {
   }, [cartItems, request]);
 
   useEffect(() => { headingRef.current?.focus(); }, []);
+  useEffect(() => {
+    if (!customer || !pendingOrder) return;
+    let active = true;
+    orderService.getOrder(pendingOrder.id, true).then(result => {
+      if (!active) return;
+      if (result.status === 'success' && result.data.status === 'awaiting_payment') {
+        setPendingCheck({ id: pendingOrder.id, status: 'awaiting_payment' });
+      } else if (result.status === 'success' || result.status === 'not-found') {
+        dispatch(resolvePendingOrder({ id: pendingOrder.id, paid: result.data?.paymentSnapshot?.status === 'sandbox_paid' }));
+      } else {
+        setPendingCheck({ id: pendingOrder.id, status: 'error' });
+      }
+    });
+    return () => { active = false; };
+  }, [customer, dispatch, pendingOrder]);
   useEffect(() => () => {
     if (placed.current) dispatch(clearCart());
   }, [dispatch]);
 
   if (preview.items.length === 0) return <Navigate to="/cart" replace />;
+
+  if (customer && pendingOrder) return <div className={styles.page}>
+    <h1 ref={headingRef} tabIndex={-1}>{t('checkout.liveTitle')}</h1>
+    {pendingCheckId === 'awaiting_payment' ? <section className={styles.notice}>
+      <h2>{t('orders.status.awaiting_payment')}</h2>
+      <p>{t('checkout.pendingOrder')}</p>
+      <Link className={styles.returnLink} to={`/account/orders/${pendingOrder.id}/payment`}>{t('orders.onlinePayment.resume')}</Link>
+    </section> : pendingCheckId === 'error' ? <section className={styles.notice}>
+      <p role="alert">{t('orders.unavailable')}</p>
+      <Link className={styles.returnLink} to="/account/orders">{t('account.orders')}</Link>
+    </section> : <p role="status">{t('orders.loading')}</p>}
+    <Link className={styles.returnLink} to="/cart">{t('checkout.backToCart')}</Link>
+  </div>;
 
   if (!current) return <div className={styles.page}>
     <h1 ref={headingRef} tabIndex={-1}>{t('checkout.title')}</h1>
@@ -83,14 +133,22 @@ export default function CheckoutPage() {
     const money = new Intl.NumberFormat(i18n.language, { style: 'currency', currency: current.currency });
     const format = minor => money.format(minor / 100);
     const selected = current.delivery.find(method => method.id === deliveryId);
-    const savedAddresses = addresses.filter(address => address.city.toLowerCase() === request.city.toLowerCase());
     const deliveryAvailable = current.delivery.length > 0;
+    function setCity(value) {
+      const draft = value.trim();
+      if (!draft) return;
+      const canonical = current.cities.find(city => city.toLocaleLowerCase() === draft.toLocaleLowerCase()) ?? draft;
+      setCityDraft(canonical);
+      setDeliveryId('');
+      setRequest({ city: canonical });
+    }
     async function placeOrder(event) {
       event.preventDefault();
       if (!selected || pending.current) return;
       const input = Object.fromEntries(new FormData(event.currentTarget));
       const options = {
         ...input, deliveryId, expectedTotalMinor: selected.totalMinor,
+        ...(current.reviewOrdersOnly ? { payment: 'online' } : {}),
         ...(request.city ? { city: request.city } : {}),
       };
       const key = JSON.stringify({ items: cartItems, options });
@@ -100,7 +158,8 @@ export default function CheckoutPage() {
       try {
         const response = await checkoutService.place(cartItems, { ...options, requestKey: submission.current.id });
         if (response.order) {
-          placed.current = true;
+          if (response.order.status === 'awaiting_payment') dispatch(linkPendingOrder({ id: response.order.id, items: cartItems }));
+          else placed.current = true;
           const orderPath = '/account/orders/' + response.order.id;
           navigate(response.order.status === 'awaiting_payment' ? orderPath + '/payment' : orderPath,
             { replace: true, state: { orderPlaced: response.order.status !== 'awaiting_payment' } });
@@ -119,22 +178,43 @@ export default function CheckoutPage() {
       <div className={styles.liveGrid}>
         <section className={styles.summary} aria-labelledby="delivery-heading">
           <h2 id="delivery-heading">{t('checkout.receiving')}</h2>
-          {current.reviewOrdersOnly && <p className={styles.priceNote}>{t('checkout.reviewInfo')}</p>}
-          {current.cities.length > 0 && <label className={styles.nameField}>
-            {t('checkout.city')}
-            <select value={request.city} onChange={event => {
-              setDeliveryId('');
-              setStreet('');
-              setRequest({ city: event.target.value });
+          {addresses.length > 0 && <label className={styles.nameField}>
+            {t('checkout.savedAddress')}
+            <select value={addressId} onChange={event => {
+              addressWasEdited.current = true;
+              const id = event.target.value;
+              setAddressId(id);
+              const address = addresses.find(item => item.id === id);
+              if (address) {
+                setStreet(address.street);
+                setCity(address.city);
+              } else setStreet('');
             }}>
-              <option value="">{t('checkout.chooseCity')}</option>
-              {current.cities.map(city => <option key={city} value={city}>{city}</option>)}
+              <option value="">{t('checkout.enterAddress')}</option>
+              {addresses.map(address => <option key={address.id} value={address.id}>{address.city}, {address.street}</option>)}
             </select>
           </label>}
-          {request.city && !deliveryAvailable && <p role="status" className={styles.priceNote}>
+          {current.cities.length > 0 && <form className={styles.cityForm} onSubmit={event => {
+            event.preventDefault();
+            setCity(cityDraft);
+          }}>
+            <label className={styles.nameField}>
+              {t('checkout.city')}
+              <input value={cityDraft} autoComplete="address-level2" maxLength={80}
+                required placeholder={t('checkout.cityPlaceholder')} onChange={event => {
+                  addressWasEdited.current = true;
+                  setCityDraft(event.target.value);
+                  setAddressId('');
+                  setStreet('');
+                  setDeliveryId('');
+                }} />
+            </label>
+            <button className={styles.citySearch} type="submit">{t('checkout.findDelivery')}</button>
+          </form>}
+          {request.city && cityDraft === request.city && !deliveryAvailable && <p role="status" className={styles.priceNote}>
             {t('checkout.cityUnavailable', { city: request.city })}
           </p>}
-          {current.delivery.length > 0 && <fieldset className={styles.methods}>
+          {deliveryAvailable && cityDraft === request.city && <fieldset className={styles.methods}>
             <legend>{t('checkout.chooseReceiving')}</legend>
             {current.delivery.map(method => <label className={styles.deliveryOption} key={method.id}>
               <input type="radio" name="delivery" value={method.id} checked={deliveryId === method.id} onChange={() => setDeliveryId(method.id)} />
@@ -149,29 +229,26 @@ export default function CheckoutPage() {
             </label>)}
           </fieldset>}
           {selected && current.canPlaceOrder && customer && <form id="checkout-order" className={styles.receivingDetails} onSubmit={placeOrder}>
-            <fieldset className={styles.methods} disabled={orderStatus === 'pending'}>
-              <legend>{t('checkout.paymentMethod')}</legend>
-              {current.canPayOnline && <label><input type="radio" name="payment" value="online" required />{t('checkout.onlineCard')}</label>}
-              {!current.reviewOrdersOnly && <>
-                <label><input type="radio" name="payment" value="card_on_delivery" required />{t('checkout.cardOnDelivery')}</label>
-                <label><input type="radio" name="payment" value="cash_on_delivery" required />{t('checkout.cashOnDelivery')}</label>
-              </>}
-            </fieldset>
-            <label className={styles.nameField}>{t('checkout.recipient')}<input name="recipient" autoComplete="name" minLength={2} maxLength={80} required /></label>
-            <label className={styles.nameField}>{t('checkout.phone')}<input name="phone" type="tel" autoComplete="tel" minLength={10} maxLength={30} required /></label>
+            <h2>{t('checkout.contactTitle')}</h2>
+            <label className={styles.nameField}>{t('checkout.recipient')}<input name="recipient" autoComplete="name" minLength={2} maxLength={80} required
+              value={recipient ?? contact?.name ?? user?.name ?? ''} onChange={event => setRecipient(event.target.value)} /></label>
+            <label className={styles.nameField}>{t('checkout.phone')}<input name="phone" type="tel" autoComplete="tel" minLength={10} maxLength={30} required
+              value={phone ?? contact?.phone ?? ''} onChange={event => setPhone(event.target.value)} /></label>
             {selected.type === 'courier' && <>
-              {savedAddresses.length > 0 && <label className={styles.nameField}>{t('checkout.savedAddress')}
-                <select defaultValue="" onChange={event => {
-                  setStreet(savedAddresses.find(address => address.id === event.target.value)?.street ?? '');
-                }}>
-                  <option value="">{t('checkout.enterAddress')}</option>
-                  {savedAddresses.map(address => <option key={address.id} value={address.id}>{address.street}</option>)}
-                </select>
-              </label>}
               <label className={styles.nameField}>{t('checkout.address')}
                 <input name="address" value={street} onChange={event => setStreet(event.target.value)} autoComplete="street-address" minLength={8} maxLength={240} required />
               </label>
             </>}
+            {current.reviewOrdersOnly ? (
+              <p className={styles.methodSummary}><b>{t('checkout.paymentMethod')}</b><span>{t('checkout.onlinePayment')}</span></p>
+            ) : (
+              <fieldset className={styles.methods} disabled={orderStatus === 'pending'}>
+                <legend>{t('checkout.paymentMethod')}</legend>
+                {current.canPayOnline && <label><input type="radio" name="payment" value="online" required />{t('checkout.onlineCard')}</label>}
+                <label><input type="radio" name="payment" value="card_on_delivery" required />{t('checkout.cardOnDelivery')}</label>
+                <label><input type="radio" name="payment" value="cash_on_delivery" required />{t('checkout.cashOnDelivery')}</label>
+              </fieldset>
+            )}
             {orderStatus && orderStatus !== 'pending' && <div role="alert" className={styles.priceNote}>
               <p>{t(`checkout.orderErrors.${['stock', 'price_changed', 'validation', 'unauthorized'].includes(orderStatus) ? orderStatus : 'unavailable'}`)}</p>
               {['stock', 'price_changed'].includes(orderStatus) && <button type="button" className={styles.confirm} onClick={() => {
@@ -203,9 +280,12 @@ export default function CheckoutPage() {
           {selected && current.canPlaceOrder && !customer && <p className={styles.priceNote}>
             <Link className={styles.returnLink} to="/login?next=/checkout">{t('checkout.signInToOrder')}</Link>
           </p>}
-          {selected && current.canPlaceOrder && customer && (
-            <button type="submit" form="checkout-order" className={styles.confirm} disabled={orderStatus === 'pending'}>{t(orderStatus === 'pending' ? 'checkout.placing' : 'checkout.placeOrder')}</button>
-          )}
+          {selected && current.canPlaceOrder && customer && <>
+            <button type="submit" form="checkout-order" className={styles.confirm} disabled={orderStatus === 'pending'}>
+              {t(orderStatus === 'pending' ? 'checkout.placing' : current.reviewOrdersOnly ? 'checkout.toPayment' : 'checkout.placeOrder')}
+            </button>
+            {current.reviewOrdersOnly && <p className={styles.paymentTerms}>{t('checkout.orderTerms')}</p>}
+          </>}
           <Link to="/cart" className={styles.returnLink}>{t('checkout.backToCart')}</Link>
         </section>
       </div>

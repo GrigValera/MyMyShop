@@ -41,6 +41,12 @@ export const sanitizeCartItems = (values) => {
   return items;
 };
 
+function readPendingOrder(value) {
+  if (!value || typeof value.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(value.id)) return undefined;
+  const items = sanitizeCartItems(value.items);
+  return items.length ? { id: value.id, items } : undefined;
+}
+
 export const loadCart = (storage) => {
   try {
     const target = storage ?? window.localStorage;
@@ -53,12 +59,13 @@ export const loadCart = (storage) => {
       return { items: [] };
     }
     const items = sanitizeCartItems(data.items);
-    const canonical = JSON.stringify({ schemaVersion: SCHEMA_VERSION, items });
+    const pendingOrder = readPendingOrder(data.pendingOrder);
+    const canonical = JSON.stringify({ schemaVersion: SCHEMA_VERSION, items, pendingOrder });
     try {
-      if (items.length === 0) target.removeItem(CART_STORAGE_KEY);
+      if (items.length === 0 && !pendingOrder) target.removeItem(CART_STORAGE_KEY);
       else if (raw !== canonical) target.setItem(CART_STORAGE_KEY, canonical);
     } catch { /* Проверенный снимок остаётся доступен в памяти. */ }
-    return { items };
+    return pendingOrder ? { items, pendingOrder } : { items };
   } catch {
     // Доступ к хранилищу, разбор JSON и очистка могут завершиться ошибкой.
     try { (storage ?? window.localStorage).removeItem(CART_STORAGE_KEY); } catch { /* Корзина в памяти остаётся доступна. */ }
@@ -70,8 +77,9 @@ export const saveCart = (cart, storage) => {
   try {
     const target = storage ?? window.localStorage;
     const items = sanitizeCartItems(cart.items);
-    if (items.length === 0) target.removeItem(CART_STORAGE_KEY);
-    else target.setItem(CART_STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, items }));
+    const pendingOrder = readPendingOrder(cart.pendingOrder);
+    if (items.length === 0 && !pendingOrder) target.removeItem(CART_STORAGE_KEY);
+    else target.setItem(CART_STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, items, pendingOrder }));
     return true;
   } catch {
     return false;

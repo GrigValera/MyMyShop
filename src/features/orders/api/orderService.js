@@ -10,7 +10,7 @@ async function customerRequest(path) {
 }
 
 export const orderService = {
-  async testPayment(id, outcome) {
+  async updatePayment(id, outcome) {
     const response = await fetch(apiPath('/api/v1/orders/' + encodeURIComponent(id) + '/payment'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ outcome }),
     });

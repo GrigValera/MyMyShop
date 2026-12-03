@@ -80,7 +80,7 @@
 
 .optionsGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--spacing-4);
 }
 
@@ -101,13 +101,6 @@
 .optionCard h3 {
   margin-bottom: var(--spacing-2);
   font-size: var(--font-size-lg);
-}
-
-.optionPrice {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-primary);
-  margin-bottom: var(--spacing-2);
 }
 
 .optionTime {
@@ -132,6 +125,8 @@
   color: var(--text-secondary);
   line-height: 1.6;
 }
+
+.info a { display: inline-block; margin-top: var(--spacing-3); text-decoration: underline; text-underline-offset: .2em; }
 
 /* Адаптивная компоновка */
 @media (max-width: 1024px) {

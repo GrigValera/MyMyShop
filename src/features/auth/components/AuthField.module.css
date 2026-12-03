@@ -78,3 +78,4 @@
   font-size: var(--font-size-sm);
   line-height: 1.4;
 }
+.hint { color: var(--text-secondary); font-size: var(--font-size-sm); line-height: 1.4; }
