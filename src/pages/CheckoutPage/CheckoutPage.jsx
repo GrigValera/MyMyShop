@@ -42,6 +42,7 @@ export default function CheckoutPage() {
   const [addressId, setAddressId] = useState('');
   const [street, setStreet] = useState('');
   const [deliveryId, setDeliveryId] = useState('');
+  const [deliveryType, setDeliveryType] = useState('');
   const [orderStatus, setOrderStatus] = useState('');
   const [pendingCheck, setPendingCheck] = useState(null);
   const pendingCheckId = pendingCheck?.id === pendingOrder?.id ? pendingCheck?.status : null;
@@ -202,24 +203,26 @@ export default function CheckoutPage() {
             if (quotedCity && sameCity && deliveryAvailable) setStage('delivery');
           }}>
             <label className={styles.nameField}>{t('checkout.city')}
-              <select value={quotedCity} required onChange={event => {
+              <select value={quotedCity || cityDraft} required onChange={event => {
                 addressWasEdited.current = true;
                 const city = event.target.value;
                 setCityDraft(city);
                 setRequest({ city });
                 setDeliveryId('');
+                setDeliveryType('');
                 setOrderStatus('');
                 const saved = addresses.find(address => address.city === city);
                 setAddressId(saved?.id ?? '');
                 setStreet(saved ? displayStreet(saved) : '');
               }}>
                 <option value="">{t('checkout.cityPlaceholder')}</option>
+                {cityDraft && !quotedCity && <option value={cityDraft} disabled>{cityDraft}</option>}
                 {cities.map(city => <option key={city} value={city}>{city}</option>)}
               </select>
             </label>
             {quotedCity && !sameCity && <p className={styles.priceNote} role="status">{t('checkout.quoteLoading')}</p>}
-            {quotedCity && sameCity && !deliveryAvailable && <p className={styles.priceNote} role="status">
-              {t('checkout.cityUnavailable', { city: quotedCity })}
+            {cityDraft && (!quotedCity || (sameCity && !deliveryAvailable)) && <p className={styles.priceNote} role="status">
+              {t('checkout.cityUnavailable', { city: quotedCity || cityDraft })}
             </p>}
             <button type="submit" className={styles.confirm} disabled={!quotedCity || !sameCity || !deliveryAvailable}>{t('checkout.nextStep')}</button>
           </form>}
@@ -228,7 +231,24 @@ export default function CheckoutPage() {
             if (selected && sameCity && canOrder) setStage('recipient');
           }}>
             {quotedCity && <p className={styles.priceNote}>{quotedCity}</p>}
-            {pickupPoints.length > 0 && <div className={styles.pickupChoice}>
+            <fieldset className={styles.methods} aria-labelledby="delivery-heading">
+              {pickupPoints.length > 0 && <label className={styles.deliveryOption}>
+                <input type="radio" name="delivery-type" checked={deliveryType === 'pickup'} onChange={() => {
+                  setDeliveryType('pickup');
+                  setDeliveryId('');
+                }} />
+                <span><b>{t('checkout.pickupPoint')}</b></span>
+              </label>}
+              {courierOptions.length > 0 && <label className={styles.deliveryOption}>
+                <input type="radio" name="delivery-type" checked={deliveryType === 'courier'} onChange={() => {
+                  setDeliveryType('courier');
+                  setDeliveryId(courierOptions.length === 1 ? courierOptions[0].id : '');
+                }} />
+                <span><b>{t('checkout.courierOptions')}</b>{courierOptions.length === 1 && <small>{formatDays(courierOptions[0])}</small>}</span>
+                {courierOptions.length === 1 && <strong>{format(courierOptions[0].priceMinor)}</strong>}
+              </label>}
+            </fieldset>
+            {deliveryType === 'pickup' && pickupPoints.length > 0 && <div className={styles.pickupChoice}>
               <label className={styles.nameField}>
                 {t('checkout.pickupPoint')}
                 <select value={selected?.type === 'pickup' ? selected.id : ''} onChange={event => setDeliveryId(event.target.value)}>
@@ -238,7 +258,7 @@ export default function CheckoutPage() {
               </label>
               {selected?.type === 'pickup' && <p className={styles.priceNote}>{formatDays(selected)} · {format(selected.priceMinor)}</p>}
             </div>}
-            {courierOptions.length > 0 && <fieldset className={styles.methods}>
+            {deliveryType === 'courier' && courierOptions.length > 1 && <fieldset className={styles.methods}>
               <legend>{t('checkout.courierOptions')}</legend>
               {courierOptions.map(method => <label className={styles.deliveryOption} key={method.id}>
                 <input type="radio" name="delivery" value={method.id} checked={deliveryId === method.id} onChange={() => setDeliveryId(method.id)} />
@@ -297,6 +317,7 @@ export default function CheckoutPage() {
               <p>{t(`checkout.orderErrors.${['stock', 'price_changed', 'validation', 'unauthorized'].includes(orderStatus) ? orderStatus : 'unavailable'}`)}</p>
               {['stock', 'price_changed'].includes(orderStatus) && <button type="button" className={styles.confirm} onClick={() => {
                 setDeliveryId('');
+                setDeliveryType('');
                 setOrderStatus('');
                 setStage('delivery');
                 setRequest({ city: request.city });

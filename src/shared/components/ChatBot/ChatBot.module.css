@@ -66,15 +66,16 @@
   justify-content: space-between;
   align-items: center;
   padding: var(--spacing-3) var(--spacing-4);
-  background: var(--color-primary);
-  color: white;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-light);
   font-weight: var(--font-weight-semibold);
 }
 
 .chatHeader button {
   background: none;
   border: none;
-  color: white;
+  color: inherit;
   cursor: pointer;
   font-size: 18px;
 }
@@ -109,7 +110,8 @@
 
 .chatInput {
   display: flex;
-  padding: var(--spacing-2);
+  align-items: flex-end;
+  padding: var(--spacing-3);
   border-top: 1px solid var(--border-light);
   gap: var(--spacing-2);
 }
@@ -117,11 +119,12 @@
 .chatInput textarea {
   min-width: 0;
   flex: 1;
-  resize: vertical;
+  resize: none;
   field-sizing: content;
-  min-height: 3em;
+  min-height: 2.75rem;
   max-height: min(35dvh, 11em);
-  padding: var(--spacing-2) var(--spacing-3);
+  padding: 0.59rem var(--spacing-3);
+  line-height: 1.4;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
   background: var(--bg-primary);
@@ -134,7 +137,7 @@
 }
 
 .chatInput button {
-  align-self: flex-end;
+  min-height: 2.75rem;
   padding: var(--spacing-2) var(--spacing-3);
   background: var(--color-primary);
   color: white;

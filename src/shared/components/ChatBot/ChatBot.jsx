@@ -6,6 +6,8 @@ import styles from './ChatBot.module.css';
 const complaint = /жалоб|претенз|не хватает|недоста[её]|не долож|complaint|missing item|wrong item/i;
 
 const topics = [
+  { id: 'lateOrder', issue: true, pattern: /не (приш[её]л|поступил|доставил)|not arrived|did not arrive/i, path: '/account/orders' },
+  { id: 'defectiveItem', issue: true, pattern: /не\s*качествен|брак|поврежд|defective|damaged/i },
   { id: 'delivery', pattern: /достав|курьер|самовывоз|пункт выдачи|shipping|delivery|pickup/i, path: '/delivery' },
   { id: 'orders', pattern: /заказ|оплат|отмен|order|payment|cancel/i, path: '/account/orders' },
   { id: 'discount', pattern: /скид|промокод|discount|promo code/i, path: '/' },
@@ -28,7 +30,7 @@ export default function ChatBot() {
     const question = new FormData(form).get('question').trim();
     if (!question) return;
     const isComplaint = complaint.test(question);
-    const answer = isComplaint ? null : topics.find(topic => topic.pattern.test(question));
+    const answer = topics.find(topic => (topic.issue || !isComplaint) && topic.pattern.test(question));
     setTurns(previous => [...previous, { question, answer, isComplaint }]);
     form.reset();
   }
@@ -45,8 +47,8 @@ export default function ChatBot() {
         {turns.map(({ question, answer, isComplaint }, index) => <div className={styles.turn} key={index}>
           <p className={`${styles.message} ${styles.user}`}>{question}</p>
           <div className={`${styles.message} ${styles.bot}`}>
-            <p>{answer ? t('support.answers.' + answer.id) : t(isComplaint ? 'support.complaint' : 'support.noAnswer')}</p>
-            {answer && <Link className={styles.supportLink} to={answer.path} onClick={() => setOpen(false)}>{t('support.open')}</Link>}
+            <p>{answer ? t((answer.issue ? 'support.' : 'support.answers.') + answer.id) : t(isComplaint ? 'support.complaint' : 'support.noAnswer')}</p>
+            {answer?.path && <Link className={styles.supportLink} to={answer.path} onClick={() => setOpen(false)}>{t(answer.id === 'lateOrder' ? 'support.openOrders' : 'support.open')}</Link>}
               <Link className={styles.anotherQuestion} to="/contact#message-title" state={{ supportQuestion: question }}
               onClick={() => setOpen(false)}>{t('support.write')}</Link>
           </div>

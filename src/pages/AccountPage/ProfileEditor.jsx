@@ -178,11 +178,9 @@ export default function ProfileEditor() {
         {customer && <div className={styles.field}>
           <label htmlFor="profile-phone">{t('checkout.phone')}</label>
           <input id="profile-phone" type="tel" autoComplete="tel" maxLength={30} aria-invalid={!!phoneError}
-            aria-describedby="profile-phone-hint" value={phone}
+            aria-describedby={phoneError ? 'profile-phone-error' : undefined} value={phone}
             onChange={event => { setPhone(event.target.value); setSaveStatus('idle'); }} />
-          <p id="profile-phone-hint" className={phoneError ? styles.error : styles.help}>
-            {t(phoneError ? 'account.phoneError' : 'account.phoneHint')}
-          </p>
+          {phoneError && <p id="profile-phone-error" className={styles.error}>{t('account.phoneError')}</p>}
         </div>}
         <div className={styles.actions}>
           <Button type="submit" disabled={!dirty || !!nameError || !!phoneError || !!fileError || saveStatus === 'saving'}>{t(saveStatus === 'saving' ? 'account.saving' : 'account.save')}</Button>
