@@ -19,6 +19,9 @@ export default function CheckoutPage() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const headingRef = useRef(null);
+  const stageHeading = useRef(null);
+  const [stage, setStage] = useState('city');
+  const [payment, setPayment] = useState('');
   const pending = useRef(false);
   const submission = useRef(null);
   const placed = useRef(false);
@@ -74,14 +77,9 @@ export default function CheckoutPage() {
     return () => controller.abort();
   }, [cartItems, request]);
 
-  useEffect(() => {
-    const city = cityDraft.trim();
-    if (city === request.city) return;
-    const timeout = setTimeout(() => setRequest({ city }), 350);
-    return () => clearTimeout(timeout);
-  }, [cityDraft, request.city]);
 
   useEffect(() => { headingRef.current?.focus(); }, []);
+  useEffect(() => { if (stage !== 'city') stageHeading.current?.focus(); }, [stage]);
   useEffect(() => {
     if (!customer || !pendingOrder) return;
     let active = true;
@@ -147,8 +145,18 @@ export default function CheckoutPage() {
     const format = minor => money.format(minor / 100);
     const selected = current.delivery.find(method => method.id === deliveryId);
     const pickupPoints = current.delivery.filter(method => method.type === 'pickup');
-    const multiplePickupPoints = pickupPoints.length > 1;
-    const deliveryOptions = multiplePickupPoints ? current.delivery.filter(method => method.type !== 'pickup') : current.delivery;
+    const courierOptions = current.delivery.filter(method => method.type === 'courier');
+    const activeStage = cities.length ? stage : stage === 'city' ? 'delivery' : stage;
+    const stepNames = cities.length ? ['city', 'delivery', 'recipient', 'payment'] : ['delivery', 'recipient', 'payment'];
+    const stepIndex = stepNames.indexOf(activeStage);
+    const quotedCity = cities.find(city => city.toLocaleLowerCase() === cityDraft.trim().toLocaleLowerCase()) ?? '';
+    const canOrder = current.canPlaceOrder && customer;
+    const recipientName = recipient ?? contact?.name ?? user?.name ?? '';
+    const recipientPhone = phone ?? contact?.phone ?? '';
+    const formatDays = method => method.daysMin === method.daysMax
+      ? t('checkout.deliveryDays', { count: method.daysMin })
+      : t('checkout.deliveryRange', { from: method.daysMin, to: method.daysMax });
+
     const deliveryAvailable = current.delivery.length > 0;
     const sameCity = cityDraft.trim() === request.city && result.request === request;
     async function placeOrder(event) {
@@ -156,7 +164,9 @@ export default function CheckoutPage() {
       if (!selected || pending.current) return;
       const input = Object.fromEntries(new FormData(event.currentTarget));
       const options = {
-        ...input, deliveryId, expectedTotalMinor: selected.totalMinor,
+        payment: input.payment, recipient: recipientName, phone: recipientPhone,
+        ...(selected.type === 'courier' ? { address: street } : {}),
+        deliveryId, expectedTotalMinor: selected.totalMinor,
         ...(request.city ? { city: request.city } : {}),
       };
       const key = JSON.stringify({ items: cartItems, options });
@@ -185,86 +195,102 @@ export default function CheckoutPage() {
       <h1 ref={headingRef} tabIndex={-1}>{t('checkout.liveTitle')}</h1>
       <div className={styles.liveGrid}>
         <section className={styles.summary} aria-labelledby="delivery-heading">
-          <h2 id="delivery-heading">{t('checkout.receiving')}</h2>
-          {addresses.length > 0 && <label className={styles.nameField}>
-            {t('checkout.savedAddress')}
-            <select value={addressId} onChange={event => {
-              addressWasEdited.current = true;
-              const id = event.target.value;
-              setAddressId(id);
-              const address = addresses.find(item => item.id === id);
-              if (address) {
-                setStreet(displayStreet(address));
-                setCityDraft(address.city);
-                setDeliveryId('');
-              } else setStreet('');
-            }}>
-              <option value="">{t('checkout.enterAddress')}</option>
-              {addresses.map(address => <option key={address.id} value={address.id}>{[address.city, displayStreet(address)].filter(Boolean).join(', ')}</option>)}
-            </select>
-          </label>}
-          {cities.length > 0 && <label className={styles.nameField}>
-            {t('checkout.city')}
-            <input value={cityDraft} autoComplete="address-level2" maxLength={80} list="checkout-cities"
-              placeholder={t('checkout.cityPlaceholder')} onChange={event => {
+          <p className={styles.stepCount}>{t('checkout.stepCount', { step: stepIndex + 1, total: stepNames.length })}</p>
+          <h2 id="delivery-heading" ref={stageHeading} tabIndex={-1}>{t('checkout.steps.' + activeStage)}</h2>
+          {activeStage === 'city' && <form onSubmit={event => {
+            event.preventDefault();
+            if (quotedCity && sameCity && deliveryAvailable) setStage('delivery');
+          }}>
+            <label className={styles.nameField}>{t('checkout.city')}
+              <select value={quotedCity} required onChange={event => {
                 addressWasEdited.current = true;
-                setCityDraft(event.target.value);
-                setAddressId('');
-                setStreet('');
+                const city = event.target.value;
+                setCityDraft(city);
+                setRequest({ city });
                 setDeliveryId('');
-              }} />
-            <datalist id="checkout-cities">
-              {cities.map(city => <option key={city} value={city} />)}
-            </datalist>
-          </label>}
-          {request.city && sameCity && !deliveryAvailable && <p role="status" className={styles.priceNote}>
-            {t('checkout.cityUnavailable', { city: request.city })}
-          </p>}
-          {deliveryAvailable && sameCity && <fieldset className={styles.methods}>
-            <legend>{t('checkout.chooseReceiving')}</legend>
-            {multiplePickupPoints && <label className={styles.nameField}>
-              {t('checkout.pickupPoint')}
-              <select value={selected?.type === 'pickup' ? selected.id : ''} onChange={event => setDeliveryId(event.target.value)}>
-                <option value="">{t('checkout.selectPickupPoint')}</option>
-                {pickupPoints.map(point => <option key={point.id} value={point.id}>{point.address}</option>)}
+                setOrderStatus('');
+                const saved = addresses.find(address => address.city === city);
+                setAddressId(saved?.id ?? '');
+                setStreet(saved ? displayStreet(saved) : '');
+              }}>
+                <option value="">{t('checkout.cityPlaceholder')}</option>
+                {cities.map(city => <option key={city} value={city}>{city}</option>)}
               </select>
-              {selected?.type === 'pickup' && <small>
-                {t('checkout.deliveryDays', { count: selected.daysMin })} · {format(selected.priceMinor)}
-              </small>}
-            </label>}
-            {deliveryOptions.map(method => <label className={styles.deliveryOption} key={method.id}>
-              <input type="radio" name="delivery" value={method.id} checked={deliveryId === method.id} onChange={() => setDeliveryId(method.id)} />
-              <span>
-                <b>{method.label}</b>
-                <small>{method.type === 'pickup' ? method.address : request.city}</small>
-                <small>{method.daysMin === method.daysMax
-                  ? t('checkout.deliveryDays', { count: method.daysMin })
-                  : t('checkout.deliveryRange', { from: method.daysMin, to: method.daysMax })}</small>
-              </span>
-              <strong>{format(method.priceMinor)}</strong>
-            </label>)}
-          </fieldset>}
-          {selected && current.canPlaceOrder && customer && <form id="checkout-order" className={styles.receivingDetails} onSubmit={placeOrder}>
-            <h2>{t('checkout.contactTitle')}</h2>
-            <label className={styles.nameField}>{t('checkout.recipient')}<input name="recipient" autoComplete="name" minLength={2} maxLength={80} required
-              value={recipient ?? contact?.name ?? user?.name ?? ''} onChange={event => setRecipient(event.target.value)} /></label>
-            <label className={styles.nameField}>{t('checkout.phone')}<input name="phone" type="tel" autoComplete="tel" minLength={10} maxLength={30} required
-              value={phone ?? contact?.phone ?? ''} onChange={event => setPhone(event.target.value)} /></label>
-            {selected.type === 'courier' && <>
-              <label className={styles.nameField}>{t('checkout.address')}
-                <input name="address" value={street} onChange={event => setStreet(event.target.value)} autoComplete="street-address" minLength={8} maxLength={240} required />
+            </label>
+            {quotedCity && !sameCity && <p className={styles.priceNote} role="status">{t('checkout.quoteLoading')}</p>}
+            {quotedCity && sameCity && !deliveryAvailable && <p className={styles.priceNote} role="status">
+              {t('checkout.cityUnavailable', { city: quotedCity })}
+            </p>}
+            <button type="submit" className={styles.confirm} disabled={!quotedCity || !sameCity || !deliveryAvailable}>{t('checkout.nextStep')}</button>
+          </form>}
+          {activeStage === 'delivery' && <form onSubmit={event => {
+            event.preventDefault();
+            if (selected && sameCity && canOrder) setStage('recipient');
+          }}>
+            {quotedCity && <p className={styles.priceNote}>{quotedCity}</p>}
+            {pickupPoints.length > 0 && <div className={styles.pickupChoice}>
+              <label className={styles.nameField}>
+                {t('checkout.pickupPoint')}
+                <select value={selected?.type === 'pickup' ? selected.id : ''} onChange={event => setDeliveryId(event.target.value)}>
+                  <option value="">{t('checkout.selectPickupPoint')}</option>
+                  {pickupPoints.map(point => <option key={point.id} value={point.id}>{point.address}</option>)}
+                </select>
               </label>
+              {selected?.type === 'pickup' && <p className={styles.priceNote}>{formatDays(selected)} · {format(selected.priceMinor)}</p>}
+            </div>}
+            {courierOptions.length > 0 && <fieldset className={styles.methods}>
+              <legend>{t('checkout.courierOptions')}</legend>
+              {courierOptions.map(method => <label className={styles.deliveryOption} key={method.id}>
+                <input type="radio" name="delivery" value={method.id} checked={deliveryId === method.id} onChange={() => setDeliveryId(method.id)} />
+                <span><b>{method.label}</b><small>{formatDays(method)}</small></span>
+                <strong>{format(method.priceMinor)}</strong>
+              </label>)}
+            </fieldset>}
+            {selected?.type === 'courier' && <>
+              {addresses.some(address => address.city === cityDraft) && <label className={styles.nameField}>
+                {t('checkout.savedAddress')}
+                <select value={addressId} onChange={event => {
+                  const saved = addresses.find(address => address.id === event.target.value);
+                  setAddressId(saved?.id ?? '');
+                  setStreet(saved ? displayStreet(saved) : '');
+                }}>
+                  <option value="">{t('checkout.enterAddress')}</option>
+                  {addresses.filter(address => address.city === cityDraft).map(address =>
+                    <option key={address.id} value={address.id}>{displayStreet(address)}</option>
+                  )}
+                </select>
+              </label>}
+              {canOrder && <label className={styles.nameField}>{t('checkout.address')}
+                <input name="address" value={street} onChange={event => setStreet(event.target.value)} autoComplete="street-address" minLength={8} maxLength={240} required />
+              </label>}
             </>}
+            {canOrder && <button type="submit" className={styles.confirm} disabled={!selected || !sameCity}>{t('checkout.nextStep')}</button>}
+          </form>}
+          {activeStage === 'recipient' && <form onSubmit={event => {
+            event.preventDefault();
+            setStage('payment');
+          }}>
+            <label className={styles.nameField}>{t('checkout.recipient')}
+              <input name="recipient" autoComplete="name" minLength={2} maxLength={80} required
+                value={recipientName} onChange={event => setRecipient(event.target.value)} />
+            </label>
+            <label className={styles.nameField}>{t('checkout.phone')}
+              <input name="phone" type="tel" autoComplete="tel" minLength={10} maxLength={30} required
+                value={recipientPhone} onChange={event => setPhone(event.target.value)} />
+            </label>
+            <button type="submit" className={styles.confirm}>{t('checkout.nextStep')}</button>
+          </form>}
+          {activeStage === 'payment' && <form id="checkout-order" onSubmit={placeOrder}>
             <fieldset className={styles.methods} disabled={orderStatus === 'pending'}>
               <legend>{t('checkout.paymentMethod')}</legend>
               {current.canPayOnline && <label className={styles.deliveryOption}>
-                <input type="radio" name="payment" value="online" required />{t('checkout.onlineCard')}
+                <input type="radio" name="payment" value="online" checked={payment === 'online'} onChange={() => setPayment('online')} required />{t('checkout.onlineCard')}
               </label>}
               <label className={styles.deliveryOption}>
-                <input type="radio" name="payment" value="card_on_delivery" required />{t('checkout.cardOnDelivery')}
+                <input type="radio" name="payment" value="card_on_delivery" checked={payment === 'card_on_delivery'} onChange={() => setPayment('card_on_delivery')} required />{t('checkout.cardOnDelivery')}
               </label>
               <label className={styles.deliveryOption}>
-                <input type="radio" name="payment" value="cash_on_delivery" required />{t('checkout.cashOnDelivery')}
+                <input type="radio" name="payment" value="cash_on_delivery" checked={payment === 'cash_on_delivery'} onChange={() => setPayment('cash_on_delivery')} required />{t('checkout.cashOnDelivery')}
               </label>
             </fieldset>
             {orderStatus && orderStatus !== 'pending' && <div role="alert" className={styles.priceNote}>
@@ -272,11 +298,16 @@ export default function CheckoutPage() {
               {['stock', 'price_changed'].includes(orderStatus) && <button type="button" className={styles.confirm} onClick={() => {
                 setDeliveryId('');
                 setOrderStatus('');
+                setStage('delivery');
                 setRequest({ city: request.city });
               }}>{t('checkout.refreshQuote')}</button>}
             </div>}
-
+            <button type="submit" className={styles.confirm} disabled={orderStatus === 'pending' || !selected || !sameCity}>
+              {t(orderStatus === 'pending' ? 'checkout.placing' : 'checkout.placeOrder')}
+            </button>
           </form>}
+          {stepIndex > 0 && <button type="button" className={styles.stepBack} disabled={orderStatus === 'pending'}
+            onClick={() => setStage(stepNames[stepIndex - 1])}>{t('checkout.stepBack')}</button>}
         </section>
         <section className={`${styles.summary} ${styles.orderSummary}`} aria-labelledby="live-summary">
           <h2 id="live-summary">{t('checkout.summaryTitle')}</h2>
@@ -298,11 +329,6 @@ export default function CheckoutPage() {
           {selected && current.canPlaceOrder && !customer && <p className={styles.priceNote}>
             <Link className={styles.returnLink} to="/login?next=/checkout">{t('checkout.signInToOrder')}</Link>
           </p>}
-          {selected && current.canPlaceOrder && customer && <>
-            <button type="submit" form="checkout-order" className={styles.confirm} disabled={orderStatus === 'pending'}>
-              {t(orderStatus === 'pending' ? 'checkout.placing' : 'checkout.placeOrder')}
-            </button>
-          </>}
           <Link to="/cart" className={styles.returnLink}>{t('checkout.backToCart')}</Link>
         </section>
       </div>

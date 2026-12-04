@@ -58,7 +58,7 @@ export default function OrderDetailsPage() {
   const money = (minor) => formatOrderMoney(minor, order.currency, i18n.language);
   return <div className={styles.page}>
     {state?.orderPlaced && <p role="status" className={styles.state}>{t('orders.orderPlaced')}</p>}
-    {state?.confirmationEmail && <p role="status" className={styles.state}>
+    {state?.confirmationEmail === 'unavailable' && <p role="status" className={styles.state}>
       {t('orders.onlinePayment.email.' + state.confirmationEmail)}
     </p>}
     <Link className={styles.backToOrders} to="/account/orders">← {t('orders.backToOrders')}</Link>

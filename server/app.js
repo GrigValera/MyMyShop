@@ -300,7 +300,9 @@ export function buildApp({ config, db, deliverCustomerMail = sendCustomerMail, l
   app.get('/api/v1/orders/:id', (request, reply) => {
     const actorId = requireCustomer(request, reply);
     if (!actorId) return reply;
-    return orders.find(actorId, request.params.id) ?? sendError(reply, 404, 'not_found', request.id);
+    const order = orders.find(actorId, request.params.id);
+    if (!order) return sendError(reply, 404, 'not_found', request.id);
+    return customerMailEnabled && order.status === 'awaiting_payment' ? { ...order, confirmationByEmail: true } : order;
   });
   app.post('/api/v1/orders/:id/payment', { schema: { body: {
     type: 'object', required: ['outcome'], additionalProperties: false,
