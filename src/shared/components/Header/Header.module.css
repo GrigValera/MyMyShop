@@ -23,7 +23,7 @@
 /* Логотип */
 .logo {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 2px;
   font-size: 26px;
   font-weight: var(--font-weight-bold);
@@ -471,3 +471,6 @@ body.dark .icon {
     gap: var(--spacing-2);
   }
 }
+
+.logoMark { flex: none; display: block; margin-inline-end: .4rem; }
+@media (max-width: 380px) { .logoMark { width: 22px; height: 22px; margin-inline-end: .25rem; } }

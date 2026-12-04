@@ -88,7 +88,10 @@
 @media (max-width: 480px) { .loginCard { padding: var(--spacing-5); } }
 
 .loginLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: .5rem 1rem;
 }
+.loginLinks .backLink { margin: 0; text-align: center; justify-content: center; min-height: 44px; }
+@media (max-width: 390px) { .loginLinks { grid-template-columns: 1fr; } }

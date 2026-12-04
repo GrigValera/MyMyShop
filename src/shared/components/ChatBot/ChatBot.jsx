@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import SupportForm from '../SupportForm/SupportForm';
 import styles from './ChatBot.module.css';
 
+const complaint = /жалоб|претенз|complaint/i;
+
 const topics = [
   { id: 'delivery', pattern: /достав|курьер|самовывоз|пункт выдачи|shipping|delivery|pickup/i, path: '/delivery' },
   { id: 'orders', pattern: /заказ|оплат|отмен|order|payment|cancel/i, path: '/account/orders' },
@@ -15,6 +17,7 @@ export default function ChatBot() {
   const [open, setOpen] = useState(false);
   const [answer, setAnswer] = useState(null);
   const [message, setMessage] = useState('');
+  const [showContact, setShowContact] = useState(false);
   const [submittingQuestion, setSubmittingQuestion] = useState(false);
 
   function ask(event) {
@@ -22,7 +25,8 @@ export default function ChatBot() {
     const question = new FormData(event.currentTarget).get('question').trim();
     if (!question) return;
     setMessage(question);
-    setAnswer(topics.find(topic => topic.pattern.test(question)) ?? null);
+    setShowContact(false);
+    setAnswer(complaint.test(question) ? null : topics.find(topic => topic.pattern.test(question)) ?? null);
     setSubmittingQuestion(true);
   }
 
@@ -42,8 +46,12 @@ export default function ChatBot() {
         {submittingQuestion && (answer ? <div role="status">
           <p>{t('support.answers.' + answer.id)}</p>
           <Link className={styles.supportLink} to={answer.path} onClick={() => setOpen(false)}>{t('support.open')}</Link>
-          <button type="button" className={styles.anotherQuestion} onClick={() => setAnswer(null)}>{t('support.write')}</button>
-        </div> : <SupportForm key={message} initialMessage={message} />)}
+          <button type="button" className={styles.anotherQuestion} onClick={() => { setAnswer(null); setShowContact(true); }}>{t('support.write')}</button>
+        </div> : <div role="status">
+          <p>{t(complaint.test(message) ? 'support.complaint' : 'support.noAnswer')}</p>
+          {!showContact && <button type="button" className={styles.anotherQuestion} onClick={() => setShowContact(true)}>{t('support.write')}</button>}
+        </div>)}
+        {showContact && <SupportForm key={message} initialMessage={message} />}
       </div>
     </section>}
   </div>;

@@ -61,6 +61,7 @@ const Header = () => {
     <header className={`${styles.header} ${isCartDrawerOpen && location.pathname !== '/cart' ? styles.cartDrawerOpen : ''}`}>
       <div className={`container ${styles.headerContainer}`}>
         <Link to="/" className={styles.logo}>
+          <img className={styles.logoMark} src={`${import.meta.env.BASE_URL}shop-mark.svg`} width="28" height="28" alt="" />
           <span className={styles.logoText}>MyMy</span>
           <span className={styles.logoAccent}>Shop</span>
         </Link>

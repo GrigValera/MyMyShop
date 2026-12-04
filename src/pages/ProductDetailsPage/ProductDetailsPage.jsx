@@ -4,6 +4,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGetProductByIdQuery } from '../../features/products/api/productsApi';
 import { getDemoProductById } from '../../features/products/data/demoProducts';
+import catalogReviews from '../../features/products/data/catalog-reviews.json';
 import { catalogGallery } from '../../features/products/data/catalogMedia';
 import ProductImage from '../../features/products/components/ProductImage';
 import { Button, Loader } from '../../shared/ui';
@@ -88,6 +89,7 @@ const Reviews = ({ reviews }) => {
               </span>
               <span className={styles.reviewDate}>{formatDate(review.date)}</span>
             </div>
+            <small>{t(review.buyer ? 'product.storeReview' : 'product.catalogReview')}</small>
             <p className={styles.reviewComment}>{review.comment}</p>
           </div>
         ))}
@@ -111,15 +113,16 @@ const ProductDetailsPage = () => {
       .then(response => response.ok ? response.json() : null)
       .then(result => {
         if (!controller.signal.aborted && result) setProductReviews({ id, reviewSource, reviews: result.reviews.map(review => ({
-          reviewerName: review.display_name, rating: review.rating, comment: review.comment, date: review.updated_at,
+          reviewerName: review.display_name, buyer: true, rating: review.rating, comment: review.comment, date: review.updated_at,
         })) });
       }).catch(() => {});
     return () => controller.abort();
   }, [id, reviewSource]);
 
   useLayoutEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [id, isApiMode]);
+    if (location.hash === '#reviews') document.getElementById('reviews')?.scrollIntoView({ block: 'start' });
+    else window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [id, isApiMode, location.hash]);
 
   const { data: apiProduct, isLoading, error } = useGetProductByIdQuery(id, { skip: !isApiMode });
   const product = isApiMode ? apiProduct : getDemoProductById(id);
@@ -212,7 +215,12 @@ const ProductDetailsPage = () => {
           </ul>
         </div>
         
-        <Reviews reviews={productReviews?.id === id && productReviews.reviewSource === reviewSource ? productReviews.reviews : product.reviews} />
+        <section id="reviews" aria-label={t('product.reviews')}>
+          <Reviews reviews={[
+            ...(productReviews?.id === id && productReviews.reviewSource === reviewSource ? productReviews.reviews : []),
+            ...(isApiMode ? product.reviews || [] : catalogReviews[id] || []),
+          ]} />
+        </section>
       </div>
     </div>
   );

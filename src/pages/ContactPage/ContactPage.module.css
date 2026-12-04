@@ -67,3 +67,6 @@
     padding: var(--spacing-4);
   }
 }
+
+.messagePanel { margin: var(--spacing-6) auto 0; width: min(100%, 43rem); }
+@media (max-width: 768px) { .messagePanel { margin-top: var(--spacing-4); } }

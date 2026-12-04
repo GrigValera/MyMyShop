@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +22,7 @@ const ProfileDrawer = ({ isOpen, onClose }) => {
     const opener = document.activeElement;
     const node = panel.current;
     const controls = () => [...node.querySelectorAll('button:not(:disabled), a[href]')];
-    controls()[0]?.focus();
+    controls()[0]?.focus({ preventScroll: true });
     function onKeyDown(event) {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -48,7 +49,7 @@ const ProfileDrawer = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <>
       <div className={styles.overlay} onClick={onClose} />
       <div className={styles.drawer} ref={panel} role="dialog" aria-modal="true" aria-labelledby="profile-drawer-heading">
@@ -79,7 +80,7 @@ const ProfileDrawer = ({ isOpen, onClose }) => {
           {signOut.error && <LogoutFeedback />}
         </div>
       </div>
-    </>
+    </>, document.body,
   );
 };
 

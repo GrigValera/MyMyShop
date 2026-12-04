@@ -22,8 +22,8 @@ export default function ContactPage() {
           <address>г. Москва, ул. Малая Мытарская, д. 12, стр. 2А, оф. 407</address>
         </section>
       </div>
-      <section className={styles.panel} aria-labelledby="message-title">
-        <h2 id="message-title">{t('support.title')}</h2>
+      <section className={`${styles.panel} ${styles.messagePanel}`} aria-labelledby="message-title">
+        <h2 id="message-title">{t('contact.questionTitle')}</h2>
         <SupportForm />
       </section>
     </div>
