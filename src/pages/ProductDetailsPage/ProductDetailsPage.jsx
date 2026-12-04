@@ -119,13 +119,14 @@ const ProductDetailsPage = () => {
     return () => controller.abort();
   }, [id, reviewSource]);
 
+  const { data: apiProduct, isLoading, error } = useGetProductByIdQuery(id, { skip: !isApiMode });
+  const product = isApiMode ? apiProduct : getDemoProductById(id);
+  const productId = product?.id;
+
   useLayoutEffect(() => {
     if (location.hash === '#reviews') document.getElementById('reviews')?.scrollIntoView({ block: 'start' });
     else window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [id, isApiMode, location.hash]);
-
-  const { data: apiProduct, isLoading, error } = useGetProductByIdQuery(id, { skip: !isApiMode });
-  const product = isApiMode ? apiProduct : getDemoProductById(id);
+  }, [id, isApiMode, location.hash, productId]);
 
   const saleInfo = location.state || {};
   const hasDiscount = saleInfo.fromSale || false;
