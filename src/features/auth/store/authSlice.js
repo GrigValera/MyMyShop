@@ -1,13 +1,15 @@
 import { createSlice } from '@reduxjs/toolkit';
 import { sessionService } from '../api/sessionService';
 
+let sessionRevision = 0;
+
 const authSlice = createSlice({
   name: 'auth',
   initialState: sessionService.getInitialSession(),
   reducers: {
     sessionChanged: {
       reducer: (_state, action) => action.payload,
-      prepare: (session, claimGuest = false) => ({ payload: session, meta: { claimGuest } }),
+      prepare: (session, options = {}) => ({ payload: session, meta: options }),
     },
   },
 });
@@ -20,7 +22,10 @@ export const selectCanCustomerSignIn = (state) => state.auth.canCustomerSignIn;
 
 export const startSession = (credentials, action) => async (dispatch) => {
   const session = await sessionService.startSession(credentials, action);
-  if (session.status === 'authenticated') dispatch(authSlice.actions.sessionChanged(session, true));
+  if (session.status === 'authenticated') {
+    sessionRevision++;
+    dispatch(authSlice.actions.sessionChanged(session, { claimGuest: true, notifyTabs: true }));
+  }
   return session;
 };
 let logoutInFlight = null;
@@ -28,14 +33,19 @@ export const logout = () => (dispatch, getState) => {
   if (logoutInFlight) return logoutInFlight;
   const { canDemoSignIn, canCustomerSignIn } = getState().auth;
   logoutInFlight = sessionService.endSession().then(result => {
-    if (result.status === 'anonymous') dispatch(authSlice.actions.sessionChanged({ ...result, canDemoSignIn, canCustomerSignIn }));
+    if (result.status === 'anonymous') {
+      sessionRevision++;
+      dispatch(authSlice.actions.sessionChanged({ ...result, canDemoSignIn, canCustomerSignIn }, { notifyTabs: true }));
+    }
     return result;
   }).finally(() => { logoutInFlight = null; });
   return logoutInFlight;
 };
 export const restoreAuth = () => async (dispatch) => {
+  const revision = ++sessionRevision;
   dispatch(authSlice.actions.sessionChanged(sessionService.getInitialSession()));
-  dispatch(authSlice.actions.sessionChanged(await sessionService.restoreSession()));
+  const session = await sessionService.restoreSession();
+  if (revision === sessionRevision) dispatch(authSlice.actions.sessionChanged(session));
 };
 export const retryAuth = () => async (dispatch, getState) => {
   if (getState().auth.status !== 'unavailable') return;
