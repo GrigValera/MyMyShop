@@ -93,6 +93,7 @@
     "viewCart": "Перейти в корзину"
   },
   "checkout": {
+    "deliveryAddress": "Адрес доставки",
     "steps":{"city":"Город получения","delivery":"Способ получения","recipient":"Данные получателя","payment":"Оплата"}, "stepCount":"Шаг {{step}} из {{total}}", "nextStep":"Далее", "stepBack":"Назад", "courierOptions":"Курьерская доставка",
     "pickupPoint": "Пункт выдачи", "selectPickupPoint": "Выберите пункт выдачи",
     "cityPlaceholder": "Выберите город",

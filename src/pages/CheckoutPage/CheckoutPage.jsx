@@ -148,7 +148,8 @@ export default function CheckoutPage() {
     const pickupPoints = current.delivery.filter(method => method.type === 'pickup');
     const courierOptions = current.delivery.filter(method => method.type === 'courier');
     const activeStage = cities.length ? stage : stage === 'city' ? 'delivery' : stage;
-    const stepNames = cities.length ? ['city', 'delivery', 'recipient', 'payment'] : ['delivery', 'recipient', 'payment'];
+    const steps = ['delivery', 'destination', 'recipient', 'payment'];
+    const stepNames = cities.length ? ['city', ...steps] : steps;
     const stepIndex = stepNames.indexOf(activeStage);
     const quotedCity = cities.find(city => city.toLocaleLowerCase() === cityDraft.trim().toLocaleLowerCase()) ?? '';
     const canOrder = current.canPlaceOrder && customer;
@@ -197,13 +198,15 @@ export default function CheckoutPage() {
       <div className={styles.liveGrid}>
         <section className={styles.summary} aria-labelledby="delivery-heading">
           <p className={styles.stepCount}>{t('checkout.stepCount', { step: stepIndex + 1, total: stepNames.length })}</p>
-          <h2 id="delivery-heading" ref={stageHeading} tabIndex={-1}>{t('checkout.steps.' + activeStage)}</h2>
+          <h2 id="delivery-heading" ref={stageHeading} tabIndex={-1}>{t(activeStage === 'destination'
+            ? deliveryType === 'pickup' ? 'checkout.pickupPoint' : 'checkout.deliveryAddress'
+            : 'checkout.steps.' + activeStage)}</h2>
           {activeStage === 'city' && <form onSubmit={event => {
             event.preventDefault();
             if (quotedCity && sameCity && deliveryAvailable) setStage('delivery');
           }}>
-            <label className={styles.nameField}>{t('checkout.city')}
-              <select value={quotedCity || cityDraft} required onChange={event => {
+            <label className={styles.nameField}>
+              <select aria-labelledby="delivery-heading" value={quotedCity || cityDraft} required onChange={event => {
                 addressWasEdited.current = true;
                 const city = event.target.value;
                 setCityDraft(city);
@@ -228,7 +231,7 @@ export default function CheckoutPage() {
           </form>}
           {activeStage === 'delivery' && <form onSubmit={event => {
             event.preventDefault();
-            if (selected && sameCity && canOrder) setStage('recipient');
+            if (deliveryType && sameCity) setStage('destination');
           }}>
             {quotedCity && <p className={styles.priceNote}>{quotedCity}</p>}
             <fieldset className={styles.methods} aria-labelledby="delivery-heading">
@@ -248,10 +251,16 @@ export default function CheckoutPage() {
                 {courierOptions.length === 1 && <strong>{format(courierOptions[0].priceMinor)}</strong>}
               </label>}
             </fieldset>
+            <button type="submit" className={styles.confirm} disabled={!deliveryType || !sameCity}>{t('checkout.nextStep')}</button>
+          </form>}
+          {activeStage === 'destination' && <form onSubmit={event => {
+            event.preventDefault();
+            if (selected && sameCity && canOrder) setStage('recipient');
+          }}>
+            {quotedCity && <p className={styles.priceNote}>{quotedCity}</p>}
             {deliveryType === 'pickup' && pickupPoints.length > 0 && <div className={styles.pickupChoice}>
               <label className={styles.nameField}>
-                {t('checkout.pickupPoint')}
-                <select value={selected?.type === 'pickup' ? selected.id : ''} onChange={event => setDeliveryId(event.target.value)}>
+                <select aria-labelledby="delivery-heading" value={selected?.type === 'pickup' ? selected.id : ''} onChange={event => setDeliveryId(event.target.value)}>
                   <option value="">{t('checkout.selectPickupPoint')}</option>
                   {pickupPoints.map(point => <option key={point.id} value={point.id}>{point.address}</option>)}
                 </select>
@@ -267,7 +276,7 @@ export default function CheckoutPage() {
               </label>)}
             </fieldset>}
             {selected?.type === 'courier' && <>
-              {addresses.some(address => address.city === cityDraft) && <label className={styles.nameField}>
+              {addresses.filter(address => address.city === cityDraft).length > 1 && <label className={styles.nameField}>
                 {t('checkout.savedAddress')}
                 <select value={addressId} onChange={event => {
                   const saved = addresses.find(address => address.id === event.target.value);

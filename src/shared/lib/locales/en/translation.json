@@ -93,6 +93,7 @@
     "viewCart": "View Cart"
   },
   "checkout": {
+    "deliveryAddress": "Delivery address",
     "steps":{"city":"Delivery city","delivery":"Delivery method","recipient":"Recipient details","payment":"Payment"}, "stepCount":"Step {{step}} of {{total}}", "nextStep":"Continue", "stepBack":"Back", "courierOptions":"Courier delivery",
     "pickupPoint": "Pickup location", "selectPickupPoint": "Choose a pickup location",
     "cityPlaceholder": "Enter a city",

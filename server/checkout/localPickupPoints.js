@@ -17,5 +17,10 @@ export function expandLocalPickupPoints(catalog) {
     address: `${city}, ${street}`,
     cities: [city],
   })));
-  return { ...catalog, delivery: [...points, ...catalog.delivery.filter(method => method !== original)] };
+  const methods = catalog.delivery.filter(method => method !== original);
+  const courier = methods.find(method => method.id === 'courier' && method.type === 'courier');
+  if (courier && !methods.some(method => method.type === 'courier' && method.cities?.includes('Самара'))) {
+    methods.push({ ...courier, id: 'samara-courier', cities: ['Самара'] });
+  }
+  return { ...catalog, delivery: [...points, ...methods] };
 }
