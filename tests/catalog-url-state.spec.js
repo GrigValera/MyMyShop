@@ -26,8 +26,8 @@ test('multiple categories, price, sort and combined deep links are reproducible'
   await expect(page).toHaveURL('/products?category=beauty&category=fragrances');
   await expect(summary(page)).toContainText('10 товаров найдено');
   await filters(page).click();
-  await expect(dialog(page).getByRole('button', { name: 'Beauty' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(dialog(page).getByRole('button', { name: 'Fragrances' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog(page).getByRole('button', { name: 'Косметика' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog(page).getByRole('button', { name: 'Парфюмерия' })).toHaveAttribute('aria-pressed', 'true');
   await dialog(page).getByRole('button', { name: 'Применить' }).click();
 
   await page.goto('/products?minPrice=10&maxPrice=100&sort=desc');
@@ -66,7 +66,7 @@ test('Back and Forward restore search, category and sort transitions', async ({ 
   await search(page).fill('red');
   await expect(page).toHaveURL('/products?q=red');
   await filters(page).click();
-  await dialog(page).getByRole('button', { name: 'Beauty' }).click();
+  await dialog(page).getByRole('button', { name: 'Косметика' }).click();
   await dialog(page).getByRole('radio', { name: 'Цена: по возрастанию' }).check();
   await dialog(page).getByRole('button', { name: 'Применить' }).click();
   await expect(page).toHaveURL('/products?q=red&category=beauty&sort=asc');
@@ -132,7 +132,7 @@ test('mobile Apply, Reset and 768 to 769 keep the URL state and close the dialog
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/products?category=beauty');
     await filters(page).click();
-    await expect(dialog(page).getByRole('button', { name: 'Beauty' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(dialog(page).getByRole('button', { name: 'Косметика' })).toHaveAttribute('aria-pressed', 'true');
     await dialog(page).getByRole('radio', { name: 'Цена: по возрастанию' }).click();
     await expect(dialog(page).getByRole('radio', { name: 'Цена: по возрастанию' })).toBeChecked();
     await dialog(page).getByRole('button', { name: 'Применить' }).click();

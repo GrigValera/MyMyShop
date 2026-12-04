@@ -334,6 +334,13 @@
   "demoNotice": "Имя сохраняется после обновления страницы. Фото остаётся только в этой вкладке. История заказов — пример, не покупки этого аккаунта."
 },
 "orders": {
+    "expectedPickup": "Ориентировочно готов к выдаче:",
+    "expectedCourier": "Ориентировочный срок доставки:",
+    "expectedDays_one": "Через {{count}} день после подтверждения.",
+    "expectedDays_few": "Через {{count}} дня после подтверждения.",
+    "expectedDays_many": "Через {{count}} дней после подтверждения.",
+    "expectedDays_other": "Через {{count}} дней после подтверждения.",
+    "expectedRange": "Через {{from}}–{{to}} дн. после подтверждения.",
     "shippingWithoutDispatch": "По этому заказу товары не отправляются.",
     "operator": {"ready": "Готов к выдаче", "ship": "Передан в доставку", "deliver": "Заказ получен"},
     "paymentStatus": {"sandbox_pending": "Ожидает оплаты", "sandbox_declined": "Платёж отклонён", "sandbox_paid": "Оплата подтверждена без списания", "payment_cancelled": "Платёж отменён", "payment_expired": "Время оплаты истекло"},

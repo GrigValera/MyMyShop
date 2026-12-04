@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
@@ -17,12 +17,18 @@ const ProfileDrawer = ({ isOpen, onClose }) => {
   const demo = useSelector(state => state.auth.mode === 'demo');
   const panel = useRef(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isOpen) return;
     const opener = document.activeElement;
+    const page = window.location.href;
+    const scrollPosition = { top: window.scrollY, left: window.scrollX, behavior: 'instant' };
+    const restoreScroll = () => {
+      if (window.location.href === page && (window.scrollY !== scrollPosition.top || window.scrollX !== scrollPosition.left)) window.scrollTo(scrollPosition);
+    };
     const node = panel.current;
     const controls = () => [...node.querySelectorAll('button:not(:disabled), a[href]')];
     controls()[0]?.focus({ preventScroll: true });
+    restoreScroll();
     function onKeyDown(event) {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -44,6 +50,7 @@ const ProfileDrawer = ({ isOpen, onClose }) => {
     return () => {
       node.removeEventListener('keydown', onKeyDown);
       if (opener?.isConnected) opener.focus({ preventScroll: true });
+      restoreScroll();
     };
   }, [isOpen, onClose]);
 

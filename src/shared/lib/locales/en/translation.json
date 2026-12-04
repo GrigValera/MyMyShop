@@ -334,6 +334,13 @@
   "demoNotice": "The name persists across reloads. The photo lasts only in this tab. Order history is sample data, not this account's purchases."
 },
 "orders": {
+    "expectedPickup": "Estimated pickup readiness:",
+    "expectedCourier": "Estimated delivery:",
+    "expectedDays_one": "{{count}} day after confirmation.",
+    "expectedDays_few": "Через {{count}} дня после подтверждения.",
+    "expectedDays_many": "Через {{count}} дней после подтверждения.",
+    "expectedDays_other": "{{count}} days after confirmation.",
+    "expectedRange": "{{from}}–{{to}} days after confirmation.",
     "shippingWithoutDispatch": "No items are shipped for this order.",
     "operator": {"ready": "Mark ready for pickup", "ship": "Mark as shipped", "deliver": "Mark as received"},
     "paymentStatus": {"sandbox_pending": "Awaiting payment", "sandbox_declined": "Payment declined", "sandbox_paid": "Confirmed without a charge", "payment_cancelled": "Payment cancelled", "payment_expired": "Payment expired"},
