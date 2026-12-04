@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import SupportForm from '../SupportForm/SupportForm';
 import styles from './ChatBot.module.css';
 
-const complaint = /жалоб|претенз|complaint/i;
+const complaint = /жалоб|претенз|не хватает|недоста[её]|не долож|complaint|missing item|wrong item/i;
 
 const topics = [
   { id: 'delivery', pattern: /достав|курьер|самовывоз|пункт выдачи|shipping|delivery|pickup/i, path: '/delivery' },
@@ -15,19 +15,24 @@ const topics = [
 export default function ChatBot() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [answer, setAnswer] = useState(null);
-  const [message, setMessage] = useState('');
-  const [showContact, setShowContact] = useState(false);
-  const [submittingQuestion, setSubmittingQuestion] = useState(false);
+  const [turns, setTurns] = useState([]);
+  const [contact, setContact] = useState(null);
+  const log = useRef(null);
+
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [open, turns, contact]);
 
   function ask(event) {
     event.preventDefault();
-    const question = new FormData(event.currentTarget).get('question').trim();
+    const form = event.currentTarget;
+    const question = new FormData(form).get('question').trim();
     if (!question) return;
-    setMessage(question);
-    setShowContact(false);
-    setAnswer(complaint.test(question) ? null : topics.find(topic => topic.pattern.test(question)) ?? null);
-    setSubmittingQuestion(true);
+    const isComplaint = complaint.test(question);
+    const answer = isComplaint ? null : topics.find(topic => topic.pattern.test(question));
+    setTurns(previous => [...previous, { question, answer, isComplaint }]);
+    setContact(null);
+    form.reset();
   }
 
   return <div className={styles.chatBot}>
@@ -38,21 +43,21 @@ export default function ChatBot() {
         <span id="support-chat-title">{t('support.title')}</span>
         <button type="button" onClick={() => setOpen(false)} aria-label={t('common.close')}>✕</button>
       </header>
-      <div className={styles.chatMessages}>
-        <form className={styles.askForm} onSubmit={ask}>
-          <label>{t('support.question')}<input name="question" required maxLength={2000} /></label>
-          <button type="submit">{t('support.find')}</button>
-        </form>
-        {submittingQuestion && (answer ? <div role="status">
-          <p>{t('support.answers.' + answer.id)}</p>
-          <Link className={styles.supportLink} to={answer.path} onClick={() => setOpen(false)}>{t('support.open')}</Link>
-          <button type="button" className={styles.anotherQuestion} onClick={() => { setAnswer(null); setShowContact(true); }}>{t('support.write')}</button>
-        </div> : <div role="status">
-          <p>{t(complaint.test(message) ? 'support.complaint' : 'support.noAnswer')}</p>
-          {!showContact && <button type="button" className={styles.anotherQuestion} onClick={() => setShowContact(true)}>{t('support.write')}</button>}
+      <div className={styles.chatMessages} role="log" ref={log}>
+        {turns.map(({ question, answer, isComplaint }, index) => <div className={styles.turn} key={index}>
+          <p className={`${styles.message} ${styles.user}`}>{question}</p>
+          <div className={`${styles.message} ${styles.bot}`}>
+            <p>{answer ? t('support.answers.' + answer.id) : t(isComplaint ? 'support.complaint' : 'support.noAnswer')}</p>
+            {answer ? <Link className={styles.supportLink} to={answer.path} onClick={() => setOpen(false)}>{t('support.open')}</Link> :
+              <button type="button" className={styles.anotherQuestion} onClick={() => setContact({ index, question })}>{t('support.write')}</button>}
+          </div>
         </div>)}
-        {showContact && <SupportForm key={message} initialMessage={message} />}
+        {contact && <SupportForm key={contact.index} initialMessage={contact.question} />}
       </div>
+      <form className={styles.chatInput} onSubmit={ask}>
+        <input name="question" required maxLength={2000} aria-label={t('support.question')} placeholder={t('support.question')} />
+        <button type="submit">{t('support.find')}</button>
+      </form>
     </section>}
   </div>;
 }

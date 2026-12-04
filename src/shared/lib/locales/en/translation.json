@@ -2,8 +2,10 @@
   "categories": {"womens-jewellery": "Womens jewellery", "mens-shoes": "Mens shoes", "motorcycle": "Motorcycle", "tablets": "Tablets", "sunglasses": "Sunglasses", "mens-watches": "Mens watches", "beauty": "Beauty", "groceries": "Groceries", "womens-dresses": "Womens dresses", "kitchen-accessories": "Kitchen accessories", "mobile-accessories": "Mobile accessories", "womens-shoes": "Womens shoes", "sports-accessories": "Sports accessories", "laptops": "Laptops", "fragrances": "Fragrances", "womens-watches": "Womens watches", "womens-bags": "Womens bags", "home-decoration": "Home decoration", "mens-shirts": "Mens shirts", "smartphones": "Smartphones", "skin-care": "Skin care", "furniture": "Furniture", "tops": "Tops", "vehicle": "Vehicle"},
   "support": {
     "complaint": "Send us a message about what happened. Include the order number if you have it.",
-    "noAnswer": "There is no suggested answer for this question. Contact the shop for help.","orderNumber": "Order number", "title": "Customer support", "question": "Your question", "find": "Find an answer", "open": "Open this section", "write": "Contact support", "message": "Message", "send": "Send message", "sent": "Your message was sent. We will reply by email.", "error": "Your message could not be sent. Try again or email us directly.", "answers": {"delivery": "Costs and times depend on your city and chosen delivery option. See the delivery page for details.", "orders": "Order status and available actions are shown in your account.", "catalog": "Current prices and stock are shown on each product page."}},
-  "theme": {"dark": "Dark theme", "label": "Theme", "language": "Language"},
+    "noAnswer": "There is no suggested answer for this question. Contact the shop for help.","orderNumber": "Order number", "title": "Customer support", "question": "Your question", "find": "Send", "open": "Open this section", "write": "Open the contact form", "message": "Message", "send": "Send message", "sent": "Your message was sent. We will reply by email.", "error": "Your message could not be sent. Try again or email us directly.", "answers": {"delivery": "Costs and times depend on your city and chosen delivery option. See the delivery page for details.", "orders": "Order status and available actions are shown in your account.", "catalog": "Current prices and stock are shown on each product page."}},
+  "language": {"label": "Site language"},
+  "theme": {
+    "light": "Light theme","dark": "Dark theme", "label": "Theme", "language": "Language"},
   "nav": {
     "home": "SALE",
     "products": "All Products",
@@ -88,6 +90,7 @@
     "viewCart": "View Cart"
   },
   "checkout": {
+    "pickupPoint": "Pickup location", "selectPickupPoint": "Choose a pickup location",
     "cityPlaceholder": "Enter a city",
     "findDelivery": "Find delivery",
     "contactTitle": "Recipient details",
@@ -135,7 +138,8 @@
   },
   "product": {
     "storeReview": "Shop buyer",
-    "catalogReview": "From the product catalog",
+    "reviewOriginal": "Show original",
+    "catalogReview": "Review from an external source",
     "stock": "In stock",
     "outOfStock": "Out of stock",
     "addToCart": "Add to Cart",
@@ -173,7 +177,7 @@
   "auth": {
     "login": { "title": "Sign in", "intro": "Sign in to explore the demo profile.", "submit": "Sign in" },
     "register": { "title": "Sign up", "submit": "Create account" },
-    "recovery": {
+    "recovery": {"emailInstructions": "Enter your account email.", "sendCode": "Send code", "checkInbox": "If an account uses this email, you will receive a code valid for 15 minutes.", "requestError": "Could not request a code. Try again later or contact the shop.", "changeEmail": "Request another code",
       "title": "Recover access",
       "code": "Recovery code",
       "issueHint": "Save this one-time code in your password manager. Changing your password or generating another code invalidates it.",
@@ -270,6 +274,7 @@
   "writeSupport": "Open seller contacts"
 },
 "account": {
+    "customerProfileSaved": "Changes saved.", "phoneHint": "We will use this number at checkout.", "phoneError": "Enter at least 10 digits, including the area code.",
     "tools": {
       "ratingValue": "{{value}} out of 5",
       "viewReview": "Open product reviews","noAddresses": "No saved addresses yet.", "addAddress": "Add address", "rating": "Rating", "comment": "Your review", "saveReview": "Save review", "noReviews": "You can review a product after receiving it.", "currentPassword": "Current password", "newPassword": "New password", "changePassword": "Change password", "saved": "Changes saved.", "error": "Could not save. Check the details and try again.", "passwordError": "Check your current password and try again."},
@@ -344,7 +349,7 @@
     "shippingWithoutDispatch": "No items are shipped for this order.",
     "operator": {"ready": "Mark ready for pickup", "ship": "Mark as shipped", "deliver": "Mark as received"},
     "paymentStatus": {"sandbox_pending": "Awaiting payment", "sandbox_declined": "Payment declined", "sandbox_paid": "Confirmed without a charge", "payment_cancelled": "Payment cancelled", "payment_expired": "Payment expired"},
-    "onlinePayment": {"title": "Order payment", "pay": "Pay {{amount}}", "cancel": "Cancel order", "back": "Back to order", "resume": "Continue to payment", "declined": "Payment declined. You can retry or cancel the order.", "unavailable": "The action could not be completed. Check your order status.", "paymentTerms": "Confirming does not charge you. No card details are needed.", "payBefore": "Items are reserved until {{time}}."},
+    "onlinePayment": {"confirmationInOrder": "Confirmation will appear in the order details.", "email": {"accepted": "Your confirmation email has been queued.", "unavailable": "Email is unavailable. Confirmation is saved in your order."}, "title": "Order payment", "pay": "Pay {{amount}}", "cancel": "Cancel order", "back": "Back to order", "resume": "Continue to payment", "declined": "Payment declined. You can retry or cancel the order.", "unavailable": "The action could not be completed. Check your order status.", "paymentTerms": "Confirming does not charge you. No card details are needed.", "payBefore": "Items are reserved until {{time}}."},
     "orderPlaced": "Order received",
     "dueOnDelivery": "Payment due on delivery",
   "demoLabel": "Sample order history",

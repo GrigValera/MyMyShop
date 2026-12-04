@@ -115,6 +115,7 @@
 }
 
 .chatInput input {
+  min-width: 0;
   flex: 1;
   padding: var(--spacing-2) var(--spacing-3);
   border: 1px solid var(--border-light);
@@ -194,15 +195,18 @@ body:has([aria-modal="true"], [data-shop-overlay="true"]) .chatBot {
 
 .chatToggle { color: white; }
 .chatMessages { min-height: 0; overflow: auto; }
-.askForm, .askForm label { display: grid; gap: var(--spacing-2); }
-.askForm input {
+.turn { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.message { margin: 0; overflow-wrap: anywhere; }
+.bot p { margin: 0; }
+.supportLink { display: inline-block; }
+.anotherQuestion {
+  min-height: 40px;
+  margin-top: var(--spacing-2);
   padding: var(--spacing-2) var(--spacing-3);
-  color: var(--text-primary);
-  background: var(--bg-primary);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
 }
-.askForm button, .anotherQuestion { justify-self: start; padding: var(--spacing-2); }
-.anotherQuestion { display: block; }
-
-.askForm > button { min-height: 40px; padding-inline: var(--spacing-3); border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-secondary); color: var(--text-primary); font-weight: 600; }

@@ -1,26 +1,14 @@
 import styles from './ToggleSwitch.module.css';
 
-const ToggleSwitch = ({ checked, onChange, labelLeft, labelRight, accessibleLabel }) => {
+export default function ToggleSwitch({ checked, onChange, labelLeft, labelRight, accessibleLabel, leftName, rightName }) {
   return (
-    <label className={styles.switch}>
-      <input
-        type="checkbox"
-        aria-label={accessibleLabel}
-        checked={checked}
-        onChange={onChange}
-        className={styles.input}
-      />
-      <span className={styles.slider}>
-        <span className={`${styles.label} ${!checked ? styles.active : ''}`}>
-          {labelLeft}
-        </span>
-        <span className={`${styles.label} ${checked ? styles.active : ''}`}>
-          {labelRight}
-        </span>
-        <span className={styles.knob}></span>
-      </span>
-    </label>
+    <div className={styles.options} role="group" aria-label={accessibleLabel}>
+      <button type="button" aria-label={leftName} aria-pressed={!checked} disabled={!checked} onClick={() => onChange(false)}>
+        {labelLeft}
+      </button>
+      <button type="button" aria-label={rightName} aria-pressed={checked} disabled={checked} onClick={() => onChange(true)}>
+        {labelRight}
+      </button>
+    </div>
   );
-};
-
-export default ToggleSwitch;
+}

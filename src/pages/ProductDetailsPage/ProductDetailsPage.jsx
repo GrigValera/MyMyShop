@@ -1,9 +1,11 @@
+import { formatStorePrice } from '../../shared/lib/formatStorePrice';
 import { apiPath } from '../../shared/lib/apiPath';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGetProductByIdQuery } from '../../features/products/api/productsApi';
 import { getDemoProductById } from '../../features/products/data/demoProducts';
+import { reviewTranslations } from '../../features/products/data/reviewTranslations';
 import catalogReviews from '../../features/products/data/catalog-reviews.json';
 import { catalogGallery } from '../../features/products/data/catalogMedia';
 import ProductImage from '../../features/products/components/ProductImage';
@@ -59,7 +61,7 @@ const ImageCarousel = ({ images, title }) => {
 };
 
 const Reviews = ({ reviews }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   
   if (!reviews || reviews.length === 0) {
     return (
@@ -72,34 +74,41 @@ const Reviews = ({ reviews }) => {
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString();
+    return date.toLocaleDateString(i18n.language);
   };
 
   return (
     <div className={styles.reviews}>
       <h3>{t('product.reviews')} ({reviews.length})</h3>
       <div className={styles.reviewsList}>
-        {reviews.map((review, index) => (
-          <div key={index} className={styles.reviewItem}>
-            <div className={styles.reviewHeader}>
-              <span className={styles.reviewAuthor}>{review.reviewerName}</span>
-              <span className={styles.reviewRating}>
-                {'★'.repeat(Math.floor(review.rating))}
-                {'☆'.repeat(5 - Math.floor(review.rating))}
-              </span>
-              <span className={styles.reviewDate}>{formatDate(review.date)}</span>
+        {reviews.map((review, index) => {
+          const translated = i18n.language === 'ru' && !review.buyer && reviewTranslations.get(review.comment);
+          return (
+            <div key={index} className={styles.reviewItem}>
+              <div className={styles.reviewHeader}>
+                <span className={styles.reviewAuthor}>{review.reviewerName}</span>
+                <span className={styles.reviewRating}>
+                  {'★'.repeat(Math.floor(review.rating))}
+                  {'☆'.repeat(5 - Math.floor(review.rating))}
+                </span>
+                <span className={styles.reviewDate}>{formatDate(review.date)}</span>
+              </div>
+              <small>{t(review.buyer ? 'product.storeReview' : 'product.catalogReview')}</small>
+              <p className={styles.reviewComment}>{translated || review.comment}</p>
+              {translated && <details className={styles.reviewOriginal}>
+                <summary>{t('product.reviewOriginal')}</summary>
+                <p lang="en">{review.comment}</p>
+              </details>}
             </div>
-            <small>{t(review.buyer ? 'product.storeReview' : 'product.catalogReview')}</small>
-            <p className={styles.reviewComment}>{review.comment}</p>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
 };
 
 const ProductDetailsPage = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -180,12 +189,12 @@ const ProductDetailsPage = () => {
           <div className={styles.priceContainer}>
             {showDiscount ? (
               <>
-                <span className={styles.originalPrice}>${displayOriginalPrice}</span>
-                <span className={styles.salePrice}>${displayPrice}</span>
+                <span className={styles.originalPrice}>{formatStorePrice(displayOriginalPrice, i18n.language)}</span>
+                <span className={styles.salePrice}>{formatStorePrice(displayPrice, i18n.language)}</span>
                 <span className={styles.discountBadge}>-{Math.round(discountPercent)}%</span>
               </>
             ) : (
-              <span className={styles.productPrice}>${displayPrice}</span>
+              <span className={styles.productPrice}>{formatStorePrice(displayPrice, i18n.language)}</span>
             )}
           </div>
           <CartProductControl

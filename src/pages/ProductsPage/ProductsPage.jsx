@@ -1,3 +1,4 @@
+import { formatStorePrice } from '../../shared/lib/formatStorePrice';
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
@@ -21,7 +22,7 @@ const normalizeRating = (rating) => {
 };
 
 const ProductsPage = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const location = useLocation();
   const navigationType = useNavigationType();
   const [, setSearchParams] = useSearchParams();
@@ -165,8 +166,8 @@ const ProductsPage = () => {
   const activeFilters = [
     ...(searchQuery.trim() ? [`${t('filter.search')}: ${searchQuery.trim()}`] : []),
     ...selectedCategories,
-    ...(normalizedPrice.min !== null ? [`${t('filter.minPrice')}: $${normalizedPrice.min}`] : []),
-    ...(normalizedPrice.max !== null ? [`${t('filter.maxPrice')}: $${normalizedPrice.max}`] : []),
+    ...(normalizedPrice.min !== null ? [`${t('filter.minPrice')}: ${formatStorePrice(normalizedPrice.min, i18n.language)}`] : []),
+    ...(normalizedPrice.max !== null ? [`${t('filter.maxPrice')}: ${formatStorePrice(normalizedPrice.max, i18n.language)}`] : []),
     ...(sortBy !== 'default' ? [t(`filter.${sortBy}`)] : []),
   ];
   const hasQueryFilters = Boolean(searchQuery.trim() || selectedCategories.length || normalizedPrice.min !== null || normalizedPrice.max !== null);
@@ -268,7 +269,7 @@ const ProductsPage = () => {
                   </div>
                 </Link>
                 <div className={styles.productFooter}>
-                  <span className={styles.productPrice}>${product.price}</span>
+                  <span className={styles.productPrice}>{formatStorePrice(product.price, i18n.language)}</span>
                   <CartProductControl
                     item={{
                       product: { id: product.id, source: isApiMode ? 'api' : 'demo',

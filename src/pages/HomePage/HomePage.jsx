@@ -1,3 +1,4 @@
+import { formatStorePrice } from '../../shared/lib/formatStorePrice';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -15,7 +16,7 @@ const normalizeRating = (rating) => {
 };
 
 const HomePage = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dispatch = useDispatch();
   const { items: saleItems, loading, error } = useSelector((state) => state.sale);
 
@@ -71,8 +72,8 @@ const HomePage = () => {
                       <span className={styles.ratingValue}>({ratingValue.toFixed(1)})</span>
                     </div>
                     <div className={styles.priceContainer}>
-                      <span className={styles.originalPrice}>${product.originalPrice}</span>
-                      <span className={styles.salePrice}>${product.salePrice}</span>
+                      <span className={styles.originalPrice}>{formatStorePrice(product.originalPrice, i18n.language)}</span>
+                      <span className={styles.salePrice}>{formatStorePrice(product.salePrice, i18n.language)}</span>
                     </div>
                   </div>
                 </Link>

@@ -1,3 +1,4 @@
+import { formatStorePrice } from '../../shared/lib/formatStorePrice';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector, useDispatch } from 'react-redux';
@@ -10,7 +11,7 @@ import ProductImage from '../../features/products/components/ProductImage';
 import styles from './CartPage.module.css';
 
 const CartPage = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dispatch = useDispatch();
   const cartItems = useSelector((state) => state.cart.items);
 
@@ -64,7 +65,7 @@ const CartPage = () => {
                   <ProductImage className={styles.cartItemImage} src={item.image} alt="" width={80} height={80} />
                   <div className={styles.cartItemDetails}>
                     <h3>{item.title}</h3>
-                    <p className={styles.cartItemPrice}>${item.price}</p>
+                    <p className={styles.cartItemPrice}>{formatStorePrice(item.price, i18n.language)}</p>
                     {item.hasDiscount && (
                       <p className={styles.discountBadge}>-{Math.round(item.discountPercent)}%</p>
                     )}
@@ -72,7 +73,7 @@ const CartPage = () => {
                 </Link>
                 <div className={styles.cartItemTotal}>
                   <span>{t('cart.subtotal')}</span>
-                  <strong>${(item.price * item.quantity).toFixed(2)}</strong>
+                  <strong>{formatStorePrice((item.price * item.quantity), i18n.language)}</strong>
                 </div>
                 <div className={styles.itemActions}>
                   <QuantityControls item={item} onChange={(payload) => dispatch(updateQuantity(payload))} />
@@ -93,7 +94,7 @@ const CartPage = () => {
           </div>
           <div className={styles.summaryRow}>
             <span>{t('cart.subtotal')}</span>
-            <span>${totalPrice.toFixed(2)}</span>
+            <span>{formatStorePrice(totalPrice, i18n.language)}</span>
           </div>
           <p className={styles.checkoutNote}>{t('cart.checkoutNote')}</p>
           <Link to="/checkout" className={styles.checkoutBtn}>

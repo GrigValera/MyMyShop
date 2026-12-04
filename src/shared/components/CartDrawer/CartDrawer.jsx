@@ -1,3 +1,4 @@
+import { formatStorePrice } from '../../lib/formatStorePrice';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +10,7 @@ import RemoveButton from '../../../features/cart/components/RemoveButton';
 import styles from './CartDrawer.module.css';
 
 const CartDrawer = ({ isOpen, onClose }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dispatch = useDispatch();
   const cartItems = useSelector((state) => state.cart.items);
   const drawerRef = useRef(null);
@@ -74,7 +75,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
                         <p className={styles.cartItemTitle}>
                           {item.title}
                         </p>
-                        <p className={styles.cartItemPrice}>${item.price}</p>
+                        <p className={styles.cartItemPrice}>{formatStorePrice(item.price, i18n.language)}</p>
                         {item.hasDiscount && (
                           <span className={styles.discountBadge}>-{Math.round(item.discountPercent)}%</span>
                         )}
@@ -97,7 +98,7 @@ const CartDrawer = ({ isOpen, onClose }) => {
                 </div>
                 <div className={styles.totalRow}>
                   <span>{t('cart.total')}</span>
-                  <span>${totalPrice.toFixed(2)}</span>
+                  <span>{formatStorePrice(totalPrice, i18n.language)}</span>
                 </div>
                 <div className={styles.actions}>
                   <Link to="/cart" className={styles.viewCartBtn} onClick={onClose}>
