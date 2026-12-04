@@ -114,9 +114,13 @@
   gap: var(--spacing-2);
 }
 
-.chatInput input {
+.chatInput textarea {
   min-width: 0;
   flex: 1;
+  resize: vertical;
+  field-sizing: content;
+  min-height: 3em;
+  max-height: min(35dvh, 11em);
   padding: var(--spacing-2) var(--spacing-3);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
@@ -124,12 +128,13 @@
   color: var(--text-primary);
 }
 
-.chatInput input:focus {
+.chatInput textarea:focus {
   outline: none;
   border-color: var(--color-primary);
 }
 
 .chatInput button {
+  align-self: flex-end;
   padding: var(--spacing-2) var(--spacing-3);
   background: var(--color-primary);
   color: white;
@@ -193,20 +198,29 @@ body:has([aria-modal="true"], [data-shop-overlay="true"]) .chatBot {
   display: none;
 }
 
-.chatToggle { color: white; }
+.chatToggle { color: white; isolation: isolate; }
 .chatMessages { min-height: 0; overflow: auto; }
 .turn { display: flex; flex-direction: column; gap: var(--spacing-2); }
 .message { margin: 0; overflow-wrap: anywhere; }
 .bot p { margin: 0; }
 .supportLink { display: inline-block; }
 .anotherQuestion {
-  min-height: 40px;
+  display: block;
+  width: fit-content;
   margin-top: var(--spacing-2);
-  padding: var(--spacing-2) var(--spacing-3);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
   color: var(--text-primary);
-  font: inherit;
-  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.anotherQuestion:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+@media (max-width: 768px) and (max-height: 210px) {
+  .chatBot { right: calc(var(--spacing-3) + 44px); }
+  .chatWindow {
+    position: fixed;
+    inset: var(--spacing-2) var(--spacing-2) var(--spacing-2) auto;
+    width: min(350px, calc(100vw - 2 * var(--spacing-2)));
+    height: auto;
+  }
 }

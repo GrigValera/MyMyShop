@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import SupportForm from '../SupportForm/SupportForm';
 import styles from './ChatBot.module.css';
 
 const complaint = /жалоб|претенз|не хватает|недоста[её]|не долож|complaint|missing item|wrong item/i;
@@ -9,19 +8,19 @@ const complaint = /жалоб|претенз|не хватает|недоста[
 const topics = [
   { id: 'delivery', pattern: /достав|курьер|самовывоз|пункт выдачи|shipping|delivery|pickup/i, path: '/delivery' },
   { id: 'orders', pattern: /заказ|оплат|отмен|order|payment|cancel/i, path: '/account/orders' },
-  { id: 'catalog', pattern: /товар|налич|скид|каталог|product|stock|discount|catalog/i, path: '/products' },
+  { id: 'discount', pattern: /скид|промокод|discount|promo code/i, path: '/' },
+  { id: 'catalog', pattern: /товар|налич|каталог|product|stock|catalog/i, path: '/products' },
 ];
 
 export default function ChatBot() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState([]);
-  const [contact, setContact] = useState(null);
   const log = useRef(null);
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [open, turns, contact]);
+  }, [open, turns]);
 
   function ask(event) {
     event.preventDefault();
@@ -31,7 +30,6 @@ export default function ChatBot() {
     const isComplaint = complaint.test(question);
     const answer = isComplaint ? null : topics.find(topic => topic.pattern.test(question));
     setTurns(previous => [...previous, { question, answer, isComplaint }]);
-    setContact(null);
     form.reset();
   }
 
@@ -48,14 +46,14 @@ export default function ChatBot() {
           <p className={`${styles.message} ${styles.user}`}>{question}</p>
           <div className={`${styles.message} ${styles.bot}`}>
             <p>{answer ? t('support.answers.' + answer.id) : t(isComplaint ? 'support.complaint' : 'support.noAnswer')}</p>
-            {answer ? <Link className={styles.supportLink} to={answer.path} onClick={() => setOpen(false)}>{t('support.open')}</Link> :
-              <button type="button" className={styles.anotherQuestion} onClick={() => setContact({ index, question })}>{t('support.write')}</button>}
+            {answer && <Link className={styles.supportLink} to={answer.path} onClick={() => setOpen(false)}>{t('support.open')}</Link>}
+              <Link className={styles.anotherQuestion} to="/contact#message-title" state={{ supportQuestion: question }}
+              onClick={() => setOpen(false)}>{t('support.write')}</Link>
           </div>
         </div>)}
-        {contact && <SupportForm key={contact.index} initialMessage={contact.question} />}
       </div>
       <form className={styles.chatInput} onSubmit={ask}>
-        <input name="question" required maxLength={2000} aria-label={t('support.question')} placeholder={t('support.question')} />
+        <textarea name="question" rows={2} required maxLength={2000} aria-label={t('support.question')} placeholder={t('support.question')} />
         <button type="submit">{t('support.find')}</button>
       </form>
     </section>}

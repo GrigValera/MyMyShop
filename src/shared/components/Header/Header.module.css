@@ -472,5 +472,5 @@ body.dark .icon {
   }
 }
 
-.logoMark { flex: none; display: block; margin-inline-end: .4rem; }
+.logoMark { background: transparent; flex: none; display: block; margin-inline-end: .4rem; }
 @media (max-width: 380px) { .logoMark { width: 22px; height: 22px; margin-inline-end: .25rem; } }

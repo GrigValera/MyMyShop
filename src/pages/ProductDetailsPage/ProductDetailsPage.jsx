@@ -5,7 +5,6 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGetProductByIdQuery } from '../../features/products/api/productsApi';
 import { getDemoProductById } from '../../features/products/data/demoProducts';
-import { reviewTranslations } from '../../features/products/data/reviewTranslations';
 import catalogReviews from '../../features/products/data/catalog-reviews.json';
 import { catalogGallery } from '../../features/products/data/catalogMedia';
 import ProductImage from '../../features/products/components/ProductImage';
@@ -82,7 +81,6 @@ const Reviews = ({ reviews }) => {
       <h3>{t('product.reviews')} ({reviews.length})</h3>
       <div className={styles.reviewsList}>
         {reviews.map((review, index) => {
-          const translated = i18n.language === 'ru' && !review.buyer && reviewTranslations.get(review.comment);
           return (
             <div key={index} className={styles.reviewItem}>
               <div className={styles.reviewHeader}>
@@ -93,12 +91,8 @@ const Reviews = ({ reviews }) => {
                 </span>
                 <span className={styles.reviewDate}>{formatDate(review.date)}</span>
               </div>
-              <small>{t(review.buyer ? 'product.storeReview' : 'product.catalogReview')}</small>
-              <p className={styles.reviewComment}>{translated || review.comment}</p>
-              {translated && <details className={styles.reviewOriginal}>
-                <summary>{t('product.reviewOriginal')}</summary>
-                <p lang="en">{review.comment}</p>
-              </details>}
+              {review.buyer && <small>{t('product.storeReview')}</small>}
+              <p className={styles.reviewComment}>{review.comment}</p>
             </div>
           );
         })}
