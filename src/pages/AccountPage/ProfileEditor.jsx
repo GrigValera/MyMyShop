@@ -16,6 +16,7 @@ export default function ProfileEditor() {
   const [load, setLoad] = useState({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
@@ -39,7 +40,10 @@ export default function ProfileEditor() {
     accountService.getProfile().then((result) => {
       if (!active) return;
       setLoad(result);
-      if (result.status === 'success') setName(result.data.displayName);
+      if (result.status === 'success') {
+        setName(result.data.displayName);
+        setPhone(result.data.phone ?? '');
+      }
     });
     return () => { active = false; };
   }, [attempt]);
@@ -50,7 +54,8 @@ export default function ProfileEditor() {
 
   const saved = load.status === 'success' ? sharedProfile : null;
   const nameError = validateDisplayName(name);
-  const dirty = !!saved && (name !== saved.displayName || !!file || (removeAvatar && !!saved.avatarUrl));
+  const phoneError = customer && phone.trim() && (!/^[+0-9() -]+$/.test(phone) || phone.replace(/\D/g, '').length < 10);
+  const dirty = !!saved && ((customer && phone !== (saved.phone ?? '')) || name !== saved.displayName || !!file || (removeAvatar && !!saved.avatarUrl));
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     dirty && !pendingRef.current && currentLocation.pathname !== nextLocation.pathname);
 
@@ -76,6 +81,7 @@ export default function ProfileEditor() {
     setRemoveAvatar(false);
     setFileError(null);
     setName(saved.displayName);
+    setPhone(saved.phone ?? '');
     setTouched(false);
     setSaveStatus('idle');
     if (fileInput.current) fileInput.current.value = '';
@@ -113,16 +119,17 @@ export default function ProfileEditor() {
   const submit = async (event) => {
     event.preventDefault();
     setTouched(true);
-    if (!dirty || nameError || fileError || pendingRef.current) return;
+    if (!dirty || nameError || phoneError || fileError || pendingRef.current) return;
     pendingRef.current = true;
     setSaveStatus('saving');
-    const result = await accountService.updateProfile({ displayName: name, avatarFile: file, removeAvatar });
+    const result = await accountService.updateProfile({ displayName: name, avatarFile: file, removeAvatar, phone: customer && phone !== (saved.phone ?? '') ? phone.trim() : undefined });
     pendingRef.current = false;
     if (result.status === 'success') {
       revokePreview();
       setFile(null);
       setRemoveAvatar(false);
       setName(result.data.displayName);
+      setPhone(result.data.phone ?? '');
       setLoad(result);
       setTouched(false);
       setSaveStatus('success');
@@ -157,22 +164,32 @@ export default function ProfileEditor() {
             {hasAvatar && <Button variant="secondary" onClick={() => { revokePreview(); setFile(null); setRemoveAvatar(true); setFileError(null); }}>{t('account.removeAvatar')}</Button>}
           </div>
         </div>
+
         </section>
         <section className={styles.profileSection}>
-          <h2 id="personal-title">{t('account.displayName')}</h2>
         <div className={styles.field}>
           <label htmlFor="profile-name">{t('account.displayName')}</label>
           <input id="profile-name" value={name} onChange={(event) => { setName(event.target.value); setSaveStatus('idle'); }} onBlur={() => setTouched(true)} aria-invalid={!!(touched && nameError)} aria-describedby={touched && nameError ? 'name-error' : 'name-help'} />
           <p id="name-help" className={styles.help}>{t('account.nameHelp', { max: MAX_DISPLAY_NAME_LENGTH })}</p>
           {touched && nameError && <p id="name-error" className={styles.error} role="alert">{t(`account.${nameError}`, { max: MAX_DISPLAY_NAME_LENGTH })}</p>}
         </div>
+
         </section>
+        {customer && <div className={styles.field}>
+          <label htmlFor="profile-phone">{t('checkout.phone')}</label>
+          <input id="profile-phone" type="tel" autoComplete="tel" maxLength={30} aria-invalid={!!phoneError}
+            aria-describedby="profile-phone-hint" value={phone}
+            onChange={event => { setPhone(event.target.value); setSaveStatus('idle'); }} />
+          <p id="profile-phone-hint" className={phoneError ? styles.error : styles.help}>
+            {t(phoneError ? 'account.phoneError' : 'account.phoneHint')}
+          </p>
+        </div>}
         <div className={styles.actions}>
-          <Button type="submit" disabled={!dirty || !!nameError || !!fileError || saveStatus === 'saving'}>{t(saveStatus === 'saving' ? 'account.saving' : 'account.save')}</Button>
+          <Button type="submit" disabled={!dirty || !!nameError || !!phoneError || !!fileError || saveStatus === 'saving'}>{t(saveStatus === 'saving' ? 'account.saving' : 'account.save')}</Button>
           <Button variant="secondary" onClick={reset} disabled={saveStatus === 'saving' || !dirty}>{t('account.cancel')}</Button>
         </div>
         <div className={styles.statusSlot}>
-          {saveStatus === 'success' && <p className={styles.success} role="status">{t('account.saved')}</p>}
+          {saveStatus === 'success' && <p className={styles.success} role="status">{t(customer ? 'account.customerProfileSaved' : 'account.saved')}</p>}
           {saveStatus === 'error' && <p className={styles.error} role="alert">{t('account.saveFailed')}</p>}
         </div>
       </form>

@@ -6,7 +6,7 @@ import test from 'node:test';
 import { buildApp } from '../app.js';
 import { temporaryDatabase, testConfig } from './helpers.js';
 
-function storefront(t, configured = true, overrides = {}) {
+function storefront(t, configured = true, overrides = {}, { pickup, deliverCustomerMail } = {}) {
   const { db, directory } = temporaryDatabase(t);
   const checkoutCatalogPath = join(directory, 'checkout.json');
   writeFileSync(checkoutCatalogPath, JSON.stringify({
@@ -16,13 +16,13 @@ function storefront(t, configured = true, overrides = {}) {
       { source: 'demo', id: 2, title: 'Second item', unitMinor: 29900, stock: 1 },
     ],
     delivery: [
-      { id: 'counter', type: 'pickup', label: 'Pickup', address: 'Test location', priceMinor: 0, daysMin: 1, daysMax: 1 },
+      pickup ?? { id: 'counter', type: 'pickup', label: 'Pickup', address: 'Test location', priceMinor: 0, daysMin: 1, daysMax: 1 },
       { id: 'courier', type: 'courier', label: 'Courier', postalPrefixes: ['101'], cities: ['Москва'], priceMinor: 25000, daysMin: 1, daysMax: 2 },
     ],
   }));
   const config = { ...testConfig, enableCustomerSignIn: true, enableCustomerOrders: true, enableSandboxPayment: true,
     checkoutCatalogPath: configured ? checkoutCatalogPath : undefined, ...overrides };
-  const app = buildApp({ db, config, logger: false });
+  const app = buildApp({ db, config, deliverCustomerMail, logger: false });
   t.after(() => app.close());
   const quote = (payload, origin = testConfig.publicOrigin) => app.inject({
     method: 'POST', url: '/api/v1/checkout/quote', headers: { origin }, payload,
@@ -194,4 +194,52 @@ test('an order reserves stock once and is visible only to the account that place
   assert.equal((await review(other)).statusCode, 403);
   assert.equal((await review(buyer)).statusCode, 204);
   assert.equal((await app.inject({ url: '/api/v1/product-reviews/demo/1' })).json().reviews[0].rating, 4);
+});
+
+test('customer phone, saved address, pickup and transactional messages work together', async t => {
+  const mail = [];
+  const quote = storefront(t, true, { reviewOrdersOnly: true, customerSender: 'shop@example.test', customerMailKey: 'unused' }, {
+    pickup: { id: 'pickup', type: 'pickup', cities: ['Москва'], label: 'Pickup', address: 'Original pickup', priceMinor: 0, daysMin: 1, daysMax: 1 },
+    deliverCustomerMail: async (_, message) => { mail.push(message); return true; },
+  });
+  const { app } = quote;
+  const origin = testConfig.publicOrigin;
+  const email = 'buyer@example.test';
+  const password = 'registration password';
+  const phone = '+70000000000';
+  const call = (method, url, payload, cookie) => app.inject({ method, url, payload, headers: { origin, ...(cookie && { cookie }) } });
+  const account = await call('POST', '/api/v1/customers', { email, password, displayName: 'Buyer' });
+  assert.equal(account.statusCode, 201);
+  const cookie = account.headers['set-cookie'].split(';')[0];
+  const save = street => call('POST', '/api/v1/customer/addresses', { city: 'Москва', street }, cookie);
+  const initial = await save('Original Street 11');
+  const current = await save('Updated Street 42');
+  assert.equal(current.json().id, initial.json().id);
+  assert.equal((await call('PATCH', '/api/v1/me', { displayName: 'Buyer', phone }, cookie)).json().phone, phone);
+  const checkout = await call('GET', '/api/v1/customer/checkout', undefined, cookie);
+  assert.deepEqual(checkout.json().addresses.map(({ street }) => street), ['Updated Street 42']);
+  assert.equal(checkout.json().contact.phone, phone);
+
+  const items = [product(1)];
+  const regions = ['Москва', 'Санкт-Петербург', 'Новосибирск', 'Екатеринбург', 'Казань', 'Красноярск', 'Нижний Новгород'];
+  const locations = await Promise.all(regions.map(async city => (await quote({ city, items })).json().delivery.filter(method => method.type === 'pickup')));
+  for (const points of locations) assert.equal(new Set(points.map(({ address }) => address)).size, 5);
+  const location = locations[1][3];
+  const input = { items, city: 'Санкт-Петербург', deliveryId: location.id, expectedTotalMinor: 19000, payment: 'online',
+    recipient: 'Buyer', phone, requestKey: randomUUID() };
+  assert.equal((await call('POST', '/api/v1/orders', { ...input, city: 'Москва' }, cookie)).statusCode, 400);
+  const order = await call('POST', '/api/v1/orders', input, cookie);
+  assert.equal(order.statusCode, 201);
+  assert.deepEqual(order.json().deliverySnapshot.addressLines, [location.address]);
+  const paid = await call('POST', '/api/v1/orders/' + order.json().id + '/payment', { outcome: 'success' }, cookie);
+  assert.equal(paid.json().confirmationEmail, 'accepted');
+  assert.equal(mail[0].email, email);
+  assert.match(mail[0].subject, new RegExp(order.json().displayNumber));
+  assert.equal((await call('POST', '/api/v1/customer/recovery-email', { email })).statusCode, 202);
+  assert.equal((await call('POST', '/api/v1/customer/recovery-email', { email: 'unknown@example.test' })).statusCode, 202);
+  assert.equal(mail.length, 2);
+  const code = mail[1].message.match(/[A-Za-z0-9_-]{32}/)[0];
+  assert.equal((await call('POST', '/api/v1/customer/recover', { email, code, password: 'replacement password' })).statusCode, 204);
+  assert.equal((await call('POST', '/api/v1/customer/recover', { email, code, password })).statusCode, 401);
+  assert.equal((await call('GET', '/api/v1/me', undefined, cookie)).statusCode, 401);
 });

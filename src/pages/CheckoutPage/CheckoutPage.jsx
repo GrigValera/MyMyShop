@@ -1,3 +1,4 @@
+import { formatStorePrice } from '../../shared/lib/formatStorePrice';
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
@@ -145,6 +146,9 @@ export default function CheckoutPage() {
     const money = new Intl.NumberFormat(i18n.language, { style: 'currency', currency: current.currency });
     const format = minor => money.format(minor / 100);
     const selected = current.delivery.find(method => method.id === deliveryId);
+    const pickupPoints = current.delivery.filter(method => method.type === 'pickup');
+    const multiplePickupPoints = pickupPoints.length > 1;
+    const deliveryOptions = multiplePickupPoints ? current.delivery.filter(method => method.type !== 'pickup') : current.delivery;
     const deliveryAvailable = current.delivery.length > 0;
     const sameCity = cityDraft.trim() === request.city && result.request === request;
     async function placeOrder(event) {
@@ -218,7 +222,17 @@ export default function CheckoutPage() {
           </p>}
           {deliveryAvailable && sameCity && <fieldset className={styles.methods}>
             <legend>{t('checkout.chooseReceiving')}</legend>
-            {current.delivery.map(method => <label className={styles.deliveryOption} key={method.id}>
+            {multiplePickupPoints && <label className={styles.nameField}>
+              {t('checkout.pickupPoint')}
+              <select value={selected?.type === 'pickup' ? selected.id : ''} onChange={event => setDeliveryId(event.target.value)}>
+                <option value="">{t('checkout.selectPickupPoint')}</option>
+                {pickupPoints.map(point => <option key={point.id} value={point.id}>{point.address}</option>)}
+              </select>
+              {selected?.type === 'pickup' && <small>
+                {t('checkout.deliveryDays', { count: selected.daysMin })} · {format(selected.priceMinor)}
+              </small>}
+            </label>}
+            {deliveryOptions.map(method => <label className={styles.deliveryOption} key={method.id}>
               <input type="radio" name="delivery" value={method.id} checked={deliveryId === method.id} onChange={() => setDeliveryId(method.id)} />
               <span>
                 <b>{method.label}</b>
@@ -288,7 +302,6 @@ export default function CheckoutPage() {
             <button type="submit" form="checkout-order" className={styles.confirm} disabled={orderStatus === 'pending'}>
               {t(orderStatus === 'pending' ? 'checkout.placing' : 'checkout.placeOrder')}
             </button>
-            {current.reviewOrdersOnly && <p className={styles.paymentTerms}>{t('checkout.orderTerms')}</p>}
           </>}
           <Link to="/cart" className={styles.returnLink}>{t('checkout.backToCart')}</Link>
         </section>
@@ -311,11 +324,11 @@ export default function CheckoutPage() {
             <span>{item.title}</span>
             <span className={styles.itemQuantity}>{t('checkout.quantity', { count: item.quantity })}</span>
           </div>
-          <strong>${(item.price * item.quantity).toFixed(2)}</strong>
+          <strong>{formatStorePrice((item.price * item.quantity), i18n.language)}</strong>
         </li>)}
       </ul>
       <p className={styles.itemCount}><span>{t('checkout.itemCount')}</span><strong>{preview.itemCount}</strong></p>
-      <p className={styles.subtotal}><span>{t('checkout.subtotal')}</span><strong>${preview.subtotal.toFixed(2)}</strong></p>
+      <p className={styles.subtotal}><span>{t('checkout.subtotal')}</span><strong>{formatStorePrice(preview.subtotal, i18n.language)}</strong></p>
       <p className={styles.priceNote}>{t('checkout.priceNote')}</p>
     </section>
     <div className={styles.actions}>

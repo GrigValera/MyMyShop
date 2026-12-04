@@ -61,3 +61,15 @@
 .payLink { display: inline-flex; align-items: center; min-height: var(--shop-control-height); width: fit-content; margin-block: var(--spacing-2); padding: var(--spacing-2) var(--spacing-4); border-radius: var(--radius-md); background: var(--color-primary-dark); color: #fff; font-weight: var(--font-weight-semibold); }
 .payLink:hover, .payLink:focus-visible { color: #fff; text-decoration: underline; text-underline-offset: .2em; }
 .payLink:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+
+.pickupAddress {
+  display: grid;
+  gap: var(--spacing-1);
+  margin: var(--spacing-3) 0;
+  color: var(--text-secondary);
+}
+
+.status.ready_for_pickup {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}

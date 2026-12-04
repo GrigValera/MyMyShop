@@ -6,7 +6,7 @@ const listeners = new Set();
 let customer = false;
 function publish(dto) {
   profile = Object.freeze({ ...profile, id: dto.actorId, displayName: dto.displayName ?? 'Demo User', initials: getInitials(dto.displayName ?? 'Demo User'),
-    ...('avatarUrl' in dto && { avatarUrl: dto.avatarUrl }) });
+    phone: dto.phone ?? '', ...('avatarUrl' in dto && { avatarUrl: dto.avatarUrl }) });
   listeners.forEach(listener => listener());
   return profile;
 }
@@ -39,10 +39,10 @@ export const httpAccountAdapter = {
   },
   getOverview: () => request('GET'),
   getProfile: () => request('GET'),
-  async updateProfile({ displayName, avatarFile, removeAvatar }) {
+  async updateProfile({ displayName, avatarFile, removeAvatar, phone }) {
     if (customer) {
       const avatar = avatarFile ? await encodePhoto(avatarFile) : removeAvatar ? null : undefined;
-      return request('PATCH', { displayName, avatar });
+      return request('PATCH', { displayName, avatar, phone });
     }
     const previousUrl = profile.avatarUrl;
     const updated = await request('PATCH', { displayName });

@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
 export function createCustomerTools(db, orders) {
-  const addresses = db.prepare('SELECT id, city, street FROM customer_addresses WHERE actor_id = ? ORDER BY rowid DESC');
+  const addresses = db.prepare('SELECT id, city, street FROM customer_addresses WHERE actor_id = ? ORDER BY rowid DESC LIMIT 1');
   const addAddress = db.prepare('INSERT INTO customer_addresses VALUES (?, ?, ?, ?)');
+  const updateAddress = db.prepare('UPDATE customer_addresses SET city = ?, street = ? WHERE actor_id = ? AND id = ?');
+  const latestAddress = db.prepare('SELECT id FROM customer_addresses WHERE actor_id = ? ORDER BY rowid DESC LIMIT 1');
   const removeAddress = db.prepare('DELETE FROM customer_addresses WHERE actor_id = ? AND id = ?');
   const reviews = db.prepare('SELECT product_id, rating, comment FROM customer_reviews WHERE actor_id = ?');
   const publicReviews = db.prepare(`
@@ -13,14 +15,16 @@ export function createCustomerTools(db, orders) {
     INSERT INTO customer_reviews VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(actor_id, product_id) DO UPDATE SET rating = excluded.rating,
       comment = excluded.comment, updated_at = excluded.updated_at`);
+  const saveAddress = db.transaction((actorId, fields) => {
+    const existing = latestAddress.get(actorId);
+    const address = { id: existing?.id ?? randomUUID(), city: fields.city.trim(), street: fields.street.trim() };
+    if (existing) updateAddress.run(address.city, address.street, actorId, existing.id);
+    else addAddress.run(address.id, actorId, address.city, address.street);
+    return address;
+  });
   return {
     addresses: id => addresses.all(id),
-    addAddress(actorId, fields) {
-      if (addresses.all(actorId).length >= 20) return null;
-      const address = { id: randomUUID(), city: fields.city.trim(), street: fields.street.trim() };
-      addAddress.run(address.id, actorId, address.city, address.street);
-      return address;
-    },
+    addAddress: saveAddress.immediate,
     removeAddress: (actorId, id) => removeAddress.run(actorId, id).changes,
     reviews(actorId) {
       const saved = new Map(reviews.all(actorId).map(row => [row.product_id, row]));

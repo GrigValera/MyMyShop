@@ -64,6 +64,7 @@ export function loadConfig(env = process.env) {
     reviewOrdersOnly: env.REVIEW_ORDERS_ONLY === 'true',
     orderOperatorActorId: env.ORDER_OPERATOR_ACTOR_ID,
     mountPath,
+    customerSender: env.CUSTOMER_EMAIL_FROM, customerMailKey: env.CUSTOMER_MAIL_API_KEY,
     supportSender: env.SUPPORT_EMAIL_FROM, supportMailKey: env.SUPPORT_MAIL_API_KEY, supportSmtpUrl: env.SUPPORT_SMTP_URL,
   });
 }

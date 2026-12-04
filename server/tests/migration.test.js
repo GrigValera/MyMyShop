@@ -14,10 +14,10 @@ test('fresh migration tracks version and repeated migration changes nothing', t 
   assert.deepEqual(db.prepare('SELECT version FROM schema_migrations').all().map(row => row.version), [
     '001_actor_profiles.sql', '002_sessions.sql', '003_demo_identity.sql',
     '004_customer_accounts.sql', '005_customer_orders.sql', '006_customer_tools.sql',
-    '007_customer_avatars.sql', '008_customer_recovery.sql',
+    '007_customer_avatars.sql', '008_customer_recovery.sql', '009_customer_phone.sql', '010_recovery_expiration.sql',
   ]);
   applyMigrations(db);
-  assert.equal(db.prepare('SELECT count(*) AS count FROM schema_migrations').get().count, 8);
+  assert.equal(db.prepare('SELECT count(*) AS count FROM schema_migrations').get().count, 10);
 });
 
 test('failed migration rolls back its schema and version', t => {

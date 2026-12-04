@@ -13,7 +13,7 @@ export const accountService = {
   getProfile: () => read('getProfile'),
   getSnapshot: () => adapter.getSnapshot(),
   subscribe: (listener) => adapter.subscribe(listener),
-  async updateProfile({ displayName, avatarFile, removeAvatar = false }) {
+  async updateProfile({ displayName, avatarFile, removeAvatar = false, phone }) {
     const nameError = validateDisplayName(displayName);
     let avatarError = avatarFile ? validateAvatar(avatarFile) : null;
     if (avatarFile && !avatarError) {
@@ -25,7 +25,7 @@ export const accountService = {
     }
     try {
       return { status: 'success', data: await adapter.updateProfile({
-        displayName: normalizeDisplayName(displayName), avatarFile, removeAvatar,
+        displayName: normalizeDisplayName(displayName), avatarFile, removeAvatar, phone,
       }) };
     } catch {
       return { status: 'error', error: 'unavailable' };

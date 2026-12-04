@@ -58,6 +58,9 @@ export default function OrderDetailsPage() {
   const money = (minor) => formatOrderMoney(minor, order.currency, i18n.language);
   return <div className={styles.page}>
     {state?.orderPlaced && <p role="status" className={styles.state}>{t('orders.orderPlaced')}</p>}
+    {state?.confirmationEmail && <p role="status" className={styles.state}>
+      {t('orders.onlinePayment.email.' + state.confirmationEmail)}
+    </p>}
     <Link className={styles.backToOrders} to="/account/orders">← {t('orders.backToOrders')}</Link>
     <header className={styles.pageHeader}>
       {!customer && <p className={styles.demoLabel}>{t('orders.demoLabel')}</p>}
@@ -99,7 +102,7 @@ export default function OrderDetailsPage() {
         <address>{order.deliverySnapshot.addressLines.map((line) => <span key={line}>{line}<br /></span>)}</address>
         <p>{t('orders.deliveryMethod')}: {orderSnapshotLabel(order.deliverySnapshot.methodLabel, i18n.language)}</p>
         {expected && <p><strong>{t(delivery.type === 'pickup' ? 'orders.expectedPickup' : 'orders.expectedCourier')}</strong> {expected}</p>}
-        {order.reviewFulfillment && <p>{t('orders.shippingWithoutDispatch')}</p>}
+
       </section>}
       {order.paymentSnapshot && <section className={styles.section} aria-labelledby="order-payment-title">
         <h2 id="order-payment-title">{t('orders.paymentTitle')}</h2>

@@ -11,9 +11,9 @@ export function createCustomerIdentity(db) {
   const changePassword = db.prepare(`UPDATE customer_identities SET password_salt = ?, password_hash = ?
     WHERE actor_id = ? AND password_hash = ?`);
   const revokeSessions = db.prepare('DELETE FROM sessions WHERE actor_id = ?');
-  const recovery = db.prepare('SELECT code_hash FROM customer_recovery_codes WHERE actor_id = ?');
-  const setRecovery = db.prepare(`INSERT INTO customer_recovery_codes VALUES (?, ?)
-    ON CONFLICT(actor_id) DO UPDATE SET code_hash = excluded.code_hash`);
+  const recovery = db.prepare('SELECT code_hash, expires_at FROM customer_recovery_codes WHERE actor_id = ?');
+  const setRecovery = db.prepare(`INSERT INTO customer_recovery_codes (actor_id, code_hash, expires_at) VALUES (?, ?, ?)
+    ON CONFLICT(actor_id) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at`);
   const deleteRecovery = db.prepare('DELETE FROM customer_recovery_codes WHERE actor_id = ?');
   function updateCredentials(id, currentHash, salt, hash) {
     if (!changePassword.run(salt, hash, id, currentHash).changes) return false;
@@ -22,19 +22,19 @@ export function createCustomerIdentity(db) {
     return true;
   }
   const replacePassword = db.transaction(updateCredentials);
-  const storeRecovery = db.transaction((id, currentHash, codeHash) => {
+  const storeRecovery = db.transaction((id, currentHash, codeHash, expiresAt = null) => {
     if (passwordForActor.get(id)?.password_hash !== currentHash) return false;
-    setRecovery.run(id, codeHash);
+    setRecovery.run(id, codeHash, expiresAt);
     return true;
   });
   const redeemRecovery = db.transaction((id, currentHash, codeHash, salt, hash) => {
-    const saved = recovery.get(id)?.code_hash;
-    if (!saved || !timingSafeEqual(Buffer.from(saved, 'hex'), Buffer.from(codeHash, 'hex'))) return false;
+    const saved = recovery.get(id);
+    if (!saved || (saved.expires_at !== null && Date.now() >= saved.expires_at) || !timingSafeEqual(Buffer.from(saved.code_hash, 'hex'), Buffer.from(codeHash, 'hex'))) return false;
     return updateCredentials(id, currentHash, salt, hash);
   });
   const insertActor = db.prepare("INSERT INTO actors VALUES (?, 'customer', ?)");
   const insertProfile = db.prepare('INSERT INTO actor_profiles VALUES (?, ?, ?)');
-  const insertIdentity = db.prepare('INSERT INTO customer_identities VALUES (?, ?, ?, ?)');
+  const insertIdentity = db.prepare('INSERT INTO customer_identities (email, actor_id, password_salt, password_hash) VALUES (?, ?, ?, ?)');
   const createCustomer = db.transaction((email, displayName, salt, hash) => {
     if (lookup.get(email) || demoEmail.get(email)) return null;
     const actorId = randomUUID();
@@ -45,6 +45,13 @@ export function createCustomerIdentity(db) {
     return actorId;
   });
   return {
+    issueEmailRecoveryCode(email) {
+      const identity = lookup.get(email.toLowerCase());
+      if (!identity) return null;
+      const code = randomBytes(24).toString('base64url');
+      const expiresAt = Date.now() + 15 * 60_000;
+      return storeRecovery.immediate(identity.actor_id, identity.password_hash, digest(code), expiresAt) ? code : null;
+    },
     async issueRecoveryCode(actorId, password) {
       const identity = passwordForActor.get(actorId);
       if (!identity) return null;

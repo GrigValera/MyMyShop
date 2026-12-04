@@ -44,7 +44,7 @@ export default function OrderPaymentPage() {
       if (updated.status === 'awaiting_payment') setResult({ status: 'success', data: updated, orderId });
       else {
         dispatch(resolvePendingOrder({ id: orderId, paid: updated.paymentSnapshot.status === 'sandbox_paid' }));
-        navigate(orderPath, { replace: true, state: { orderPlaced: updated.status === 'processing' } });
+        navigate(orderPath, { replace: true, state: { orderPlaced: updated.status === 'processing', confirmationEmail: updated.confirmationEmail } });
       }
     } catch {
       const fresh = await orderService.getOrder(orderId, true);
@@ -69,7 +69,7 @@ export default function OrderPaymentPage() {
       <p className={styles.itemCount}><span>{t('support.orderNumber')}</span><strong>№ {order.displayNumber}</strong></p>
       <p className={styles.itemCount}><span>{t('checkout.paymentMethod')}</span><strong>{t('checkout.onlineCard')}</strong></p>
       <p className={styles.subtotal}><span>{t('checkout.finalTotal')}</span><strong>{formatOrderMoney(order.totals.totalMinor, order.currency, i18n.language)}</strong></p>
-      <p className={styles.priceNote}>{t('orders.onlinePayment.paymentTerms')}</p>
+      <p className={styles.priceNote}>{t('orders.onlinePayment.confirmationInOrder')}</p>
       {expiresAt && <p className={styles.priceNote}>{t('orders.onlinePayment.payBefore', {
         time: new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit' }).format(new Date(expiresAt)),
       })}</p>}

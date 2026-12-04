@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { orderService } from '../../features/orders/api/orderService';
-import { countOrderItems, formatOrderDate, formatOrderMoney, orderItemImage } from '../../features/orders/model/orderPresentation';
+import { countOrderItems, formatOrderDate, formatOrderMoney, orderItemImage, orderSnapshotLabel } from '../../features/orders/model/orderPresentation';
 import ProductImage from '../../features/products/components/ProductImage';
 import styles from './OrdersPage.module.css';
 
@@ -19,6 +19,18 @@ export default function OrdersPage() {
     orderService.listOrders(customer).then((value) => { if (active) setResult(value); });
     return () => { active = false; };
   }, [attempt, customer]);
+
+  const followOrders = customer && result.data?.some(order => ['processing', 'ready_for_pickup', 'shipped'].includes(order.status));
+  useEffect(() => {
+    if (!followOrders) return;
+    let active = true;
+    const timer = setInterval(() => {
+      orderService.listOrders(true).then(value => {
+        if (active && value.status === 'success') setResult(value);
+      });
+    }, 5000);
+    return () => { active = false; clearInterval(timer); };
+  }, [followOrders]);
 
   return <div className={styles.page}>
     <header className={styles.pageHeader}>
@@ -54,6 +66,10 @@ export default function OrdersPage() {
               <span>{t('orders.itemCount', { count: countOrderItems(order) })}</span>
             </div>
           </div>
+          {order.deliverySnapshot?.type === 'pickup' && <p className={styles.pickupAddress}>
+            <strong>{orderSnapshotLabel(order.deliverySnapshot.methodLabel, i18n.language)}</strong>
+            <span>{order.deliverySnapshot.addressLines.join(', ')}</span>
+          </p>}
           <div className={styles.orderActions}>
             {customer && order.status === 'awaiting_payment' && (
               <Link className={styles.payLink} to={`/account/orders/${order.id}/payment`}>{t('orders.onlinePayment.resume')}</Link>
