@@ -7,7 +7,7 @@ import { temporaryDatabase, testConfig } from './helpers.js';
 const config = { ...testConfig, appEnv: 'production', publicOrigin: 'https://shop.example',
   enableDemoSignIn: false, enableTestActor: false, enableCustomerSignIn: true };
 const headers = { origin: config.publicOrigin };
-const credentials = { email: 'buyer@example.test', password: 'Shop!42a' };
+const credentials = { email: 'buyer@example.test', password: 'OnlyLetters' };
 const cookie = response => response.headers['set-cookie'].split(';')[0];
 
 test('recovery replaces a password once and closes previous sessions', async t => {
@@ -48,7 +48,6 @@ test('a customer can register, use the profile, sign out and sign in after resta
   const payload = { ...credentials, displayName: 'Покупатель' };
   assert.equal((await register(payload, { origin: 'https://other.example' })).statusCode, 403);
   assert.equal((await register({ ...payload, password: 'short' })).statusCode, 400);
-  assert.equal((await register({ ...payload, password: 'Numbers42' })).statusCode, 400);
   const created = await register(payload);
   assert.equal(created.statusCode, 201);
   assert.equal(created.json().mode, 'customer');

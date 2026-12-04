@@ -1,6 +1,8 @@
 {
   "categories": {"womens-jewellery": "Womens jewellery", "mens-shoes": "Mens shoes", "motorcycle": "Motorcycle", "tablets": "Tablets", "sunglasses": "Sunglasses", "mens-watches": "Mens watches", "beauty": "Beauty", "groceries": "Groceries", "womens-dresses": "Womens dresses", "kitchen-accessories": "Kitchen accessories", "mobile-accessories": "Mobile accessories", "womens-shoes": "Womens shoes", "sports-accessories": "Sports accessories", "laptops": "Laptops", "fragrances": "Fragrances", "womens-watches": "Womens watches", "womens-bags": "Womens bags", "home-decoration": "Home decoration", "mens-shirts": "Mens shirts", "smartphones": "Smartphones", "skin-care": "Skin care", "furniture": "Furniture", "tops": "Tops", "vehicle": "Vehicle"},
-  "support": {"orderNumber": "Order number", "title": "Customer support", "question": "Your question", "find": "Find an answer", "open": "Open this section", "write": "Contact support", "message": "Message", "send": "Send message", "sent": "Your message was sent. We will reply by email.", "error": "Your message could not be sent. Try again or email us directly.", "answers": {"delivery": "Costs and times depend on your city and chosen delivery option. See the delivery page for details.", "orders": "Order status and available actions are shown in your account.", "catalog": "Current prices and stock are shown on each product page."}},
+  "support": {
+    "complaint": "Send us a message about what happened. Include the order number if you have it.",
+    "noAnswer": "There is no suggested answer for this question. Contact the shop for help.","orderNumber": "Order number", "title": "Customer support", "question": "Your question", "find": "Find an answer", "open": "Open this section", "write": "Contact support", "message": "Message", "send": "Send message", "sent": "Your message was sent. We will reply by email.", "error": "Your message could not be sent. Try again or email us directly.", "answers": {"delivery": "Costs and times depend on your city and chosen delivery option. See the delivery page for details.", "orders": "Order status and available actions are shown in your account.", "catalog": "Current prices and stock are shown on each product page."}},
   "theme": {"dark": "Dark theme", "label": "Theme", "language": "Language"},
   "nav": {
     "home": "SALE",
@@ -132,6 +134,8 @@
     "backToCart": "Back to cart"
   },
   "product": {
+    "storeReview": "Shop buyer",
+    "catalogReview": "From the product catalog",
     "stock": "In stock",
     "outOfStock": "Out of stock",
     "addToCart": "Add to Cart",
@@ -173,7 +177,7 @@
       "title": "Recover access",
       "code": "Recovery code",
       "issueHint": "Save this one-time code in your password manager. Changing your password or generating another code invalidates it.",
-      "passwordToIssue": "Password to generate a code",
+      "passwordToIssue": "Current account password",
       "issue": "Generate code",
       "saveCode": "Save your recovery code",
       "instructions": "Enter your email address and the code you saved in account settings.",
@@ -187,7 +191,7 @@
     "displayName": "Name",
     "accountExists": "An account with this email already exists.",
     "rateLimit": "Too many attempts. Try again in a minute.",
-    "validation": { "shortPassword": "Use at least 8 characters, including a letter, a digit, and a special character.", "longName": "Enter at most 80 characters.", "required": "This field is required.", "invalidEmail": "Enter a valid email address.", "longPassword": "Password is too long." },
+    "validation": { "shortPassword": "Use at least 8 characters. Letters, numbers and special characters are allowed.", "longName": "Enter at most 80 characters.", "required": "This field is required.", "invalidEmail": "Enter a valid email address.", "longPassword": "Password is too long." },
     "demoNotice": "Demo account: this session is stored on the server. The orders below are separate examples.",
     "demoRefresh": "Your demo session survives page reload. Signing out ends it on the server.",
     "realDemoIntro": "Sign in to the demo account with the credentials below.",
@@ -250,6 +254,7 @@
     "additionalText": "Your order shows the selected delivery method, cost and status."
   },
   "contact": {
+    "questionTitle": "Ask a question",
     "title": "Contact Us",
     "contactInfo": "Contact Information",
     "seller": "Seller",
@@ -265,7 +270,9 @@
   "writeSupport": "Open seller contacts"
 },
 "account": {
-    "tools": {"noAddresses": "No saved addresses yet.", "addAddress": "Add address", "rating": "Rating", "comment": "Your review", "saveReview": "Save review", "noReviews": "You can review a product after receiving it.", "currentPassword": "Current password", "newPassword": "New password", "changePassword": "Change password", "saved": "Changes saved.", "error": "Could not save. Check the details and try again.", "passwordError": "Check your current password and try again."},
+    "tools": {
+      "ratingValue": "{{value}} out of 5",
+      "viewReview": "Open product reviews","noAddresses": "No saved addresses yet.", "addAddress": "Add address", "rating": "Rating", "comment": "Your review", "saveReview": "Save review", "noReviews": "You can review a product after receiving it.", "currentPassword": "Current password", "newPassword": "New password", "changePassword": "Change password", "saved": "Changes saved.", "error": "Could not save. Check the details and try again.", "passwordError": "Check your current password and try again."},
     "manageOrders": "Manage orders",
   "title": "My Account",
   "purchases": "My purchases",

@@ -1,4 +1,7 @@
-export const CART_STORAGE_KEY = 'mymyshop.cart.v1';
+export const CART_STORAGE_KEY = 'mymyshop.cart.guest.v2';
+export const cartStorageKey = (session) => session.status === 'authenticated' && session.user?.id != null
+  ? 'mymyshop.cart.account.v2.' + encodeURIComponent(JSON.stringify([session.mode, session.user.id]))
+  : CART_STORAGE_KEY;
 const SCHEMA_VERSION = 1;
 
 // Строки корзины содержат снимок товара и цены для отображения. Ограничиваем поля
@@ -47,39 +50,39 @@ function readPendingOrder(value) {
   return items.length ? { id: value.id, items } : undefined;
 }
 
-export const loadCart = (storage) => {
+export const loadCart = (storage, key = CART_STORAGE_KEY) => {
   try {
     const target = storage ?? window.localStorage;
-    const raw = target.getItem(CART_STORAGE_KEY);
+    const raw = target.getItem(key);
     if (raw === null) return { items: [] };
     const data = JSON.parse(raw);
     if (!data || typeof data !== 'object' || Array.isArray(data) ||
         data.schemaVersion !== SCHEMA_VERSION || !Array.isArray(data.items)) {
-      target.removeItem(CART_STORAGE_KEY);
+      target.removeItem(key);
       return { items: [] };
     }
     const items = sanitizeCartItems(data.items);
     const pendingOrder = readPendingOrder(data.pendingOrder);
     const canonical = JSON.stringify({ schemaVersion: SCHEMA_VERSION, items, pendingOrder });
     try {
-      if (items.length === 0 && !pendingOrder) target.removeItem(CART_STORAGE_KEY);
-      else if (raw !== canonical) target.setItem(CART_STORAGE_KEY, canonical);
+      if (items.length === 0 && !pendingOrder) target.removeItem(key);
+      else if (raw !== canonical) target.setItem(key, canonical);
     } catch { /* Проверенный снимок остаётся доступен в памяти. */ }
     return pendingOrder ? { items, pendingOrder } : { items };
   } catch {
     // Доступ к хранилищу, разбор JSON и очистка могут завершиться ошибкой.
-    try { (storage ?? window.localStorage).removeItem(CART_STORAGE_KEY); } catch { /* Корзина в памяти остаётся доступна. */ }
+    try { (storage ?? window.localStorage).removeItem(key); } catch { /* Корзина в памяти остаётся доступна. */ }
     return { items: [] };
   }
 };
 
-export const saveCart = (cart, storage) => {
+export const saveCart = (cart, storage, key = CART_STORAGE_KEY) => {
   try {
     const target = storage ?? window.localStorage;
     const items = sanitizeCartItems(cart.items);
     const pendingOrder = readPendingOrder(cart.pendingOrder);
-    if (items.length === 0 && !pendingOrder) target.removeItem(CART_STORAGE_KEY);
-    else target.setItem(CART_STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, items, pendingOrder }));
+    if (items.length === 0 && !pendingOrder) target.removeItem(key);
+    else target.setItem(key, JSON.stringify({ schemaVersion: SCHEMA_VERSION, items, pendingOrder }));
     return true;
   } catch {
     return false;

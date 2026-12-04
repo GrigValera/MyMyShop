@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Card } from '../../../shared/ui';
 import { startSession, selectCanCustomerSignIn, selectCanDemoSignIn, selectSessionStatus } from '../store/authSlice';
 import { useSessionRetry } from '../model/useSessionRetry';
-import { minimumPasswordLength, hasPasswordComposition } from '../../../../server/auth/passwordPolicy';
+import { minimumPasswordLength } from '../../../../server/auth/passwordPolicy';
 import RetryButton from './RetryButton';
 import AuthField from './AuthField';
 import styles from './LoginForm.module.css';
@@ -45,7 +45,7 @@ export default function LoginForm({ kind = 'login' }) {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) nextErrors.email = 'invalidEmail';
     if (!values.password) nextErrors.password = 'required';
     else if ([...values.password].length > 128) nextErrors.password = 'longPassword';
-    else if (registering && ([...values.password].length < minimumPasswordLength || !hasPasswordComposition(values.password))) nextErrors.password = 'shortPassword';
+    else if (registering && ([...values.password].length < minimumPasswordLength)) nextErrors.password = 'shortPassword';
     if (registering && !displayName) nextErrors.displayName = 'required';
     else if (registering && displayName.length > 80) nextErrors.displayName = 'longName';
     setErrors(nextErrors);

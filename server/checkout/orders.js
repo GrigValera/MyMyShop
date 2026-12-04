@@ -25,21 +25,6 @@ export const orderSchema = {
 const paymentWindow = 30 * 60 * 1000;
 const expirationCutoff = () => new Date(Date.now() - paymentWindow).toISOString();
 const expired = order => order.status === 'awaiting_payment' && order.placedAt <= expirationCutoff();
-function present(order) {
-  const fulfillment = order.reviewFulfillment;
-  if (fulfillment && order.status !== 'delivered') {
-    const now = new Date().toISOString();
-    if (now >= fulfillment.completedAt) return { ...order, status: 'delivered' };
-    if (order.status === 'processing' && now >= fulfillment.readyAt) {
-      return { ...order, status: order.deliverySnapshot.type === 'pickup' ? 'ready_for_pickup' : 'shipped' };
-    }
-  }
-  if (expired(order)) return { ...order, status: 'cancelled', paymentSnapshot: { ...order.paymentSnapshot, status: 'payment_expired' } };
-  if (order.status !== 'awaiting_payment') return order;
-  return { ...order, paymentSnapshot: {
-    ...order.paymentSnapshot, expiresAt: new Date(Date.parse(order.placedAt) + paymentWindow).toISOString(),
-  } };
-}
 
 export function createOrderRepository(db, catalog, onlineEnabled, { simulateFulfillment = false } = {}) {
   const reservedQuantity = db.prepare(`
@@ -64,6 +49,25 @@ export function createOrderRepository(db, catalog, onlineEnabled, { simulateFulf
     readyAt: new Date(now + 30_000).toISOString(),
     completedAt: new Date(now + 60_000).toISOString(),
   });
+  function present(order) {
+    const canAdvance = ['processing', 'ready_for_pickup', 'shipped'].includes(order.status);
+    const confirmedAt = Date.parse(order.paymentSnapshot.paidAt ?? order.placedAt);
+    const fulfillment = order.reviewFulfillment ?? (simulateFulfillment && canAdvance && Number.isFinite(confirmedAt)
+      ? fulfillmentTimes(confirmedAt) : null);
+    if (fulfillment && canAdvance) {
+      order = { ...order, reviewFulfillment: fulfillment };
+      const now = new Date().toISOString();
+      if (now >= fulfillment.completedAt) return { ...order, status: 'delivered' };
+      if (order.status === 'processing' && now >= fulfillment.readyAt) {
+        return { ...order, status: (order.deliverySnapshot.type === 'pickup' || (!order.deliverySnapshot.type && order.deliverySnapshot.addressLines?.length === 1)) ? 'ready_for_pickup' : 'shipped' };
+      }
+    }
+    if (expired(order)) return { ...order, status: 'cancelled', paymentSnapshot: { ...order.paymentSnapshot, status: 'payment_expired' } };
+    if (order.status !== 'awaiting_payment') return order;
+    return { ...order, paymentSnapshot: {
+      ...order.paymentSnapshot, expiresAt: new Date(Date.parse(order.placedAt) + paymentWindow).toISOString(),
+    } };
+  }
   const place = db.transaction((actorId, input) => {
     const { requestKey, ...payload } = input;
     const previous = prior.get(actorId, requestKey);

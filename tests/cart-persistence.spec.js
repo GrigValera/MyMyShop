@@ -114,3 +114,50 @@ test('API cart source survives reload and PDP Back navigation', async ({ page })
   await page.goBack();
   await expect(link).toBeVisible();
 });
+
+test('cart follows the signed-in buyer without reusing the old browser basket', async ({ page }) => {
+  let session = { status: 'anonymous' };
+  const capabilities = { customerSignIn: true };
+  await page.route('**/api/v1/session', async route => {
+    const method = route.request().method();
+    if (method === 'POST') {
+      const { email } = route.request().postDataJSON();
+      session = { status: 'authenticated', mode: 'customer', user: { id: email.split('@')[0], name: email.split('@')[0] } };
+    }
+    if (method === 'DELETE') { session = { status: 'anonymous' }; return route.fulfill({ status: 204 }); }
+    return route.fulfill({ json: { ...session, capabilities } });
+  });
+  await page.goto('/cart');
+  await page.evaluate(() => localStorage.setItem('mymyshop.cart.v1', JSON.stringify({ schemaVersion: 1, items: [{ id: 1, source: 'demo', title: 'Previous buyer', image: '', category: 'beauty', price: 2, originalPrice: 2, hasDiscount: false, discountPercent: 0, quantity: 13 }] })));
+  const signIn = async name => {
+    await page.goto('/login');
+    await page.getByLabel('Электронная почта').fill(name + '@example.test');
+    await page.getByLabel('Пароль', { exact: true }).fill('abcdefgh');
+    await page.locator('main').getByRole('button', { name: 'Войти', exact: true }).click();
+    await expect(page).toHaveURL('/account');
+  };
+  const signOut = async () => {
+    await page.goto('/account');
+    await page.getByRole('button', { name: 'Выйти', exact: true }).first().click();
+    await expect(page).toHaveURL(/\/login/);
+  };
+  await signIn('first');
+  await page.goto('/products');
+  const card = page.locator('[class*="_productsGrid_"] > [class*="_cardInner_"]').first();
+  const title = await card.getByRole('heading').first().textContent();
+  await card.getByRole('button', { name: 'В корзину' }).click();
+  await page.goto('/cart');
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await signOut();
+  await page.goto('/cart');
+  await expect(page.getByRole('heading', { name: 'Корзина пока пуста' })).toBeVisible();
+  await signIn('second');
+  await page.goto('/cart');
+  await expect(page.getByRole('heading', { name: 'Корзина пока пуста' })).toBeVisible();
+  await signOut();
+  await signIn('first');
+  await page.goto('/cart');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await expect(page.getByText('Previous buyer')).toHaveCount(0);
+});

@@ -5,7 +5,7 @@ import { createProfileRepository } from './profile/profileRepository.js';
 import { createProfileService } from './profile/profileService.js';
 import { resolveActor } from './auth/resolveActor.js';
 import { readSessionCookie, sessionCookie, cookieName } from './auth/cookie.js';
-import { minimumPasswordLength, passwordPattern } from './auth/passwordPolicy.js';
+import { minimumPasswordLength } from './auth/passwordPolicy.js';
 import { createSessionRepository } from './auth/sessionRepository.js';
 import { createSessionService } from './auth/sessionService.js';
 import { createDemoIdentityVerifier } from './auth/demoIdentityVerifier.js';
@@ -221,7 +221,7 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     properties: {
       email: credentialProperties.email,
       code: { type: 'string', pattern: '^[A-Za-z0-9_-]{32}$' },
-      password: { ...credentialProperties.password, minLength: minimumPasswordLength, pattern: passwordPattern },
+      password: { ...credentialProperties.password, minLength: minimumPasswordLength },
     },
   } } }, async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
@@ -256,7 +256,7 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     type: 'object', required: ['currentPassword', 'newPassword'], additionalProperties: false,
     properties: {
       currentPassword: credentialProperties.password,
-      newPassword: { ...credentialProperties.password, minLength: minimumPasswordLength, pattern: passwordPattern },
+      newPassword: { ...credentialProperties.password, minLength: minimumPasswordLength },
     },
   } } }, async (request, reply) => {
     const id = requireCustomerMutation(request, reply);
@@ -344,7 +344,7 @@ export function buildApp({ config, db, logger = { level: config.logLevel } }) {
     type: 'object', additionalProperties: false, required: ['email', 'password', 'displayName'],
     properties: {
       ...credentialProperties,
-      password: { ...credentialProperties.password, minLength: minimumPasswordLength, pattern: passwordPattern },
+      password: { ...credentialProperties.password, minLength: minimumPasswordLength },
       displayName: { type: 'string', minLength: 1, maxLength: 80, pattern: '\\S' },
     },
   } } }, async (request, reply) => {

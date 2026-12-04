@@ -15,7 +15,7 @@ export default function OrderDetailsPage() {
   const [result, setResult] = useState({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => { setResult({ status: 'loading' }); setAttempt((value) => value + 1); }, []);
-  const followFulfillment = result.data?.id === orderId && result.data.reviewFulfillment && result.data.status !== 'delivered';
+  const followFulfillment = result.data?.id === orderId && ['processing', 'ready_for_pickup', 'shipped'].includes(result.data.status);
 
   useEffect(() => {
     let active = true;
@@ -45,6 +45,16 @@ export default function OrderDetailsPage() {
   </div>;
 
   const order = result.data;
+  const delivery = order.deliverySnapshot;
+  const confirmedAt = order.paymentSnapshot?.paidAt ?? order.placedAt;
+  const dateAt = days => formatOrderDate(Date.parse(confirmedAt) + days * 86_400_000, i18n.language);
+  const expected = delivery && Number.isInteger(delivery.daysMin) && Number.isInteger(delivery.daysMax)
+    && !['cancelled', 'delivered', 'ready_for_pickup'].includes(order.status)
+    ? (order.status !== 'awaiting_payment' && Number.isFinite(Date.parse(confirmedAt))
+      ? (delivery.daysMin === delivery.daysMax ? dateAt(delivery.daysMin) : dateAt(delivery.daysMin) + ' – ' + dateAt(delivery.daysMax))
+      : delivery.daysMin === delivery.daysMax
+      ? t('orders.expectedDays', { count: delivery.daysMin })
+      : t('orders.expectedRange', { from: delivery.daysMin, to: delivery.daysMax })) : null;
   const money = (minor) => formatOrderMoney(minor, order.currency, i18n.language);
   return <div className={styles.page}>
     {state?.orderPlaced && <p role="status" className={styles.state}>{t('orders.orderPlaced')}</p>}
@@ -88,6 +98,7 @@ export default function OrderDetailsPage() {
         <p>{orderSnapshotLabel(order.deliverySnapshot.recipientLabel, i18n.language)}</p>
         <address>{order.deliverySnapshot.addressLines.map((line) => <span key={line}>{line}<br /></span>)}</address>
         <p>{t('orders.deliveryMethod')}: {orderSnapshotLabel(order.deliverySnapshot.methodLabel, i18n.language)}</p>
+        {expected && <p><strong>{t(delivery.type === 'pickup' ? 'orders.expectedPickup' : 'orders.expectedCourier')}</strong> {expected}</p>}
         {order.reviewFulfillment && <p>{t('orders.shippingWithoutDispatch')}</p>}
       </section>}
       {order.paymentSnapshot && <section className={styles.section} aria-labelledby="order-payment-title">

@@ -5,7 +5,10 @@ const authSlice = createSlice({
   name: 'auth',
   initialState: sessionService.getInitialSession(),
   reducers: {
-    sessionChanged: (_state, action) => action.payload,
+    sessionChanged: {
+      reducer: (_state, action) => action.payload,
+      prepare: (session, claimGuest = false) => ({ payload: session, meta: { claimGuest } }),
+    },
   },
 });
 
@@ -17,7 +20,7 @@ export const selectCanCustomerSignIn = (state) => state.auth.canCustomerSignIn;
 
 export const startSession = (credentials, action) => async (dispatch) => {
   const session = await sessionService.startSession(credentials, action);
-  if (session.status === 'authenticated') dispatch(authSlice.actions.sessionChanged(session));
+  if (session.status === 'authenticated') dispatch(authSlice.actions.sessionChanged(session, true));
   return session;
 };
 let logoutInFlight = null;
