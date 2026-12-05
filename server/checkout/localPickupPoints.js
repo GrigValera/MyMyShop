@@ -19,8 +19,9 @@ export function expandLocalPickupPoints(catalog) {
   })));
   const methods = catalog.delivery.filter(method => method !== original);
   const courier = methods.find(method => method.id === 'courier' && method.type === 'courier');
-  if (courier && !methods.some(method => method.type === 'courier' && method.cities?.includes('Самара'))) {
-    methods.push({ ...courier, id: 'samara-courier', cities: ['Самара'] });
+  if (courier && !methods.some(method => method.anyCity)) {
+    methods.push({ type: courier.type, label: courier.label, priceMinor: courier.priceMinor,
+      daysMin: courier.daysMin, daysMax: courier.daysMax, id: 'samara-courier', anyCity: true });
   }
   return { ...catalog, delivery: [...points, ...methods] };
 }

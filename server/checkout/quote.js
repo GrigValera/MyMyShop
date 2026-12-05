@@ -34,7 +34,8 @@ export function loadCheckoutCatalog(path) {
         method.postalPrefixes.some(prefix => typeof prefix !== 'string' || !/^\d{2,6}$/.test(prefix)))) {
       throw new Error('Invalid delivery coverage');
     }
-    if (method.type === 'courier' && !method.cities && !method.postalPrefixes) throw new Error('Invalid delivery coverage');
+    if (method.anyCity !== undefined && (method.anyCity !== true || method.type !== 'courier' || method.cities || method.postalPrefixes)) throw new Error('Invalid delivery coverage');
+    if (method.type === 'courier' && !method.anyCity && !method.cities && !method.postalPrefixes) throw new Error('Invalid delivery coverage');
     methods.add(method.id);
   }
   return { currency: catalog.currency, products, delivery: catalog.delivery };
@@ -89,13 +90,19 @@ export function calculateQuote(catalog, { items, postalCode, city }, reserved = 
 
   const subtotalMinor = lines.reduce((sum, line) => sum + line.totalMinor, 0);
   const cities = [...new Set(catalog.delivery.flatMap(method => method.cities ?? []))];
+  const pickupCities = [...new Set(catalog.delivery.filter(method => method.type === 'pickup').flatMap(method => method.cities ?? []))];
+  const hasCityCourier = catalog.delivery.some(method => method.type === 'courier' && (method.anyCity || method.cities));
   const available = catalog.delivery.filter(method => {
-    if (city) return method.cities?.some(name => name.toLocaleLowerCase() === city.trim().toLocaleLowerCase()) ?? method.type === 'pickup';
+    if (city?.trim()) {
+      if (method.anyCity) return !catalog.delivery.some(other => other.type === 'courier'
+        && other.cities?.some(name => name.toLocaleLowerCase() === city.trim().toLocaleLowerCase()));
+      return method.cities?.some(name => name.toLocaleLowerCase() === city.trim().toLocaleLowerCase()) ?? method.type === 'pickup';
+    }
     if (method.type === 'pickup') return !method.cities;
     return postalCode && method.postalPrefixes?.some(prefix => postalCode.startsWith(prefix));
   });
   const delivery = available.map(({ id, type, label, address, priceMinor, daysMin, daysMax }) => ({
     id, type, label, address, priceMinor, daysMin, daysMax, totalMinor: subtotalMinor + priceMinor,
   }));
-  return { currency: catalog.currency, lines, subtotalMinor, delivery, cities, quantities: [...quantities.values()] };
+  return { currency: catalog.currency, lines, subtotalMinor, delivery, cities, pickupCities, hasCityCourier, quantities: [...quantities.values()] };
 }

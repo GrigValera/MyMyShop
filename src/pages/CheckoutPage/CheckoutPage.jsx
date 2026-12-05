@@ -39,6 +39,7 @@ export default function CheckoutPage() {
   const [recipient, setRecipient] = useState();
   const [phone, setPhone] = useState();
   const [cityDraft, setCityDraft] = useState('');
+  const [pickupCity, setPickupCity] = useState('');
   const [addressId, setAddressId] = useState('');
   const [street, setStreet] = useState('');
   const [deliveryId, setDeliveryId] = useState('');
@@ -147,11 +148,15 @@ export default function CheckoutPage() {
     const selected = current.delivery.find(method => method.id === deliveryId);
     const pickupPoints = current.delivery.filter(method => method.type === 'pickup');
     const courierOptions = current.delivery.filter(method => method.type === 'courier');
-    const activeStage = cities.length ? stage : stage === 'city' ? 'delivery' : stage;
+    const pickupCities = current.pickupCities ?? [];
+    const cityFlow = cities.length > 0 || current.hasCityCourier;
+    const activeStage = cityFlow ? stage : stage === 'city' ? 'delivery' : stage;
     const steps = ['delivery', 'destination', 'recipient', 'payment'];
-    const stepNames = cities.length ? ['city', ...steps] : steps;
+    const stepNames = cityFlow ? ['city', ...steps] : steps;
     const stepIndex = stepNames.indexOf(activeStage);
-    const quotedCity = cities.find(city => city.toLocaleLowerCase() === cityDraft.trim().toLocaleLowerCase()) ?? '';
+    const city = cityDraft.trim();
+    const pickupAtHome = pickupCities.find(value => value.toLocaleLowerCase() === city.toLocaleLowerCase());
+    const destinationCity = deliveryType === 'pickup' && pickupCities.length ? pickupCity : city;
     const canOrder = current.canPlaceOrder && customer;
     const recipientName = recipient ?? contact?.name ?? user?.name ?? '';
     const recipientPhone = phone ?? contact?.phone ?? '';
@@ -159,16 +164,25 @@ export default function CheckoutPage() {
       ? t('checkout.deliveryDays', { count: method.daysMin })
       : t('checkout.deliveryRange', { from: method.daysMin, to: method.daysMax });
 
-    const deliveryAvailable = current.delivery.length > 0;
-    const sameCity = cityDraft.trim() === request.city && result.request === request;
+    const sameCity = destinationCity === request.city && result.request === request;
+    function chooseDelivery(type) {
+      if (deliveryType === type) return;
+      setDeliveryType(type);
+      setDeliveryId('');
+      const destination = type === 'pickup' && pickupCities.length ? pickupCity || pickupAtHome || '' : city;
+      if (type === 'pickup') setPickupCity(destination);
+      setRequest({ city: destination });
+    }
+    const activeCourier = selected?.type === 'courier' ? selected : courierOptions.length === 1 ? courierOptions[0] : null;
+    const selectedMethod = deliveryType === 'courier' ? activeCourier : selected;
     async function placeOrder(event) {
       event.preventDefault();
-      if (!selected || pending.current) return;
+      if (!selectedMethod || !sameCity || pending.current) return;
       const input = Object.fromEntries(new FormData(event.currentTarget));
       const options = {
         payment: input.payment, recipient: recipientName, phone: recipientPhone,
-        ...(selected.type === 'courier' ? { address: street } : {}),
-        deliveryId, expectedTotalMinor: selected.totalMinor,
+        ...(selectedMethod.type === 'courier' ? { address: street } : {}),
+        deliveryId: selectedMethod.id, expectedTotalMinor: selectedMethod.totalMinor,
         ...(request.city ? { city: request.city } : {}),
       };
       const key = JSON.stringify({ items: cartItems, options });
@@ -203,71 +217,73 @@ export default function CheckoutPage() {
             : 'checkout.steps.' + activeStage)}</h2>
           {activeStage === 'city' && <form onSubmit={event => {
             event.preventDefault();
-            if (quotedCity && sameCity && deliveryAvailable) setStage('delivery');
+            if (!city) return;
+            if (deliveryType === '') setRequest({ city });
+            setStage('delivery');
           }}>
             <label className={styles.nameField}>
-              <select aria-labelledby="delivery-heading" value={quotedCity || cityDraft} required onChange={event => {
+              <input aria-labelledby="delivery-heading" name="delivery-city" autoComplete="off" maxLength={80} value={cityDraft} required onChange={event => {
                 addressWasEdited.current = true;
                 const city = event.target.value;
                 setCityDraft(city);
-                setRequest({ city });
                 setDeliveryId('');
                 setDeliveryType('');
+                setPickupCity('');
                 setOrderStatus('');
-                const saved = addresses.find(address => address.city === city);
+                const saved = addresses.find(address => address.city.toLocaleLowerCase() === city.trim().toLocaleLowerCase());
                 setAddressId(saved?.id ?? '');
                 setStreet(saved ? displayStreet(saved) : '');
-              }}>
-                <option value="">{t('checkout.cityPlaceholder')}</option>
-                {cityDraft && !quotedCity && <option value={cityDraft} disabled>{cityDraft}</option>}
-                {cities.map(city => <option key={city} value={city}>{city}</option>)}
-              </select>
+              }} />
             </label>
-            {quotedCity && !sameCity && <p className={styles.priceNote} role="status">{t('checkout.quoteLoading')}</p>}
-            {cityDraft && (!quotedCity || (sameCity && !deliveryAvailable)) && <p className={styles.priceNote} role="status">
-              {t('checkout.cityUnavailable', { city: quotedCity || cityDraft })}
-            </p>}
-            <button type="submit" className={styles.confirm} disabled={!quotedCity || !sameCity || !deliveryAvailable}>{t('checkout.nextStep')}</button>
+            <button type="submit" className={styles.confirm} disabled={!city}>{t('checkout.nextStep')}</button>
           </form>}
           {activeStage === 'delivery' && <form onSubmit={event => {
             event.preventDefault();
-            if (deliveryType && sameCity) setStage('destination');
+            if (deliveryType) setStage('destination');
           }}>
-            {quotedCity && <p className={styles.priceNote}>{quotedCity}</p>}
+            {city && <p className={styles.priceNote}>{city}</p>}
             <fieldset className={styles.methods} aria-labelledby="delivery-heading">
-              {pickupPoints.length > 0 && <label className={styles.deliveryOption}>
-                <input type="radio" name="delivery-type" checked={deliveryType === 'pickup'} onChange={() => {
-                  setDeliveryType('pickup');
-                  setDeliveryId('');
-                }} />
+              {(pickupCities.length > 0 || pickupPoints.length > 0) && <label className={styles.deliveryOption}>
+                <input type="radio" name="delivery-type" checked={deliveryType === 'pickup'} onChange={() => chooseDelivery('pickup')} />
                 <span><b>{t('checkout.pickupPoint')}</b></span>
               </label>}
-              {courierOptions.length > 0 && <label className={styles.deliveryOption}>
-                <input type="radio" name="delivery-type" checked={deliveryType === 'courier'} onChange={() => {
-                  setDeliveryType('courier');
-                  setDeliveryId(courierOptions.length === 1 ? courierOptions[0].id : '');
-                }} />
-                <span><b>{t('checkout.courierOptions')}</b>{courierOptions.length === 1 && <small>{formatDays(courierOptions[0])}</small>}</span>
-                {courierOptions.length === 1 && <strong>{format(courierOptions[0].priceMinor)}</strong>}
+              {(current.hasCityCourier || courierOptions.length > 0) && <label className={styles.deliveryOption}>
+                <input type="radio" name="delivery-type" checked={deliveryType === 'courier'} onChange={() => chooseDelivery('courier')} />
+                <span><b>{t('checkout.courierOptions')}</b></span>
               </label>}
             </fieldset>
-            <button type="submit" className={styles.confirm} disabled={!deliveryType || !sameCity}>{t('checkout.nextStep')}</button>
+            <button type="submit" className={styles.confirm} disabled={!deliveryType}>{t('checkout.nextStep')}</button>
           </form>}
           {activeStage === 'destination' && <form onSubmit={event => {
             event.preventDefault();
-            if (selected && sameCity && canOrder) setStage('recipient');
+            if (selectedMethod && sameCity && canOrder) setStage('recipient');
           }}>
-            {quotedCity && <p className={styles.priceNote}>{quotedCity}</p>}
-            {deliveryType === 'pickup' && pickupPoints.length > 0 && <div className={styles.pickupChoice}>
+            {deliveryType === 'courier' && city && <p className={styles.priceNote}>{city}</p>}
+            {deliveryType === 'pickup' && pickupCities.length > 0 && <label className={styles.nameField}>{t('checkout.pickupCity')}
+              <select value={pickupCity} required onChange={event => {
+                const city = event.target.value;
+                setPickupCity(city);
+                setDeliveryId('');
+                setRequest({ city });
+              }}>
+                <option value="">{t('checkout.cityPlaceholder')}</option>
+                {pickupCities.map(city => <option key={city} value={city}>{city}</option>)}
+              </select>
+            </label>}
+            {destinationCity && !sameCity && <p className={styles.priceNote} role="status">{t('checkout.quoteLoading')}</p>}
+            {deliveryType === 'pickup' && sameCity && pickupPoints.length > 0 && <div className={styles.pickupChoice}>
               <label className={styles.nameField}>
-                <select aria-labelledby="delivery-heading" value={selected?.type === 'pickup' ? selected.id : ''} onChange={event => setDeliveryId(event.target.value)}>
+                {t('checkout.pickupAddress')}
+                <select name="pickup-point" value={selected?.type === 'pickup' ? selected.id : ''} onChange={event => setDeliveryId(event.target.value)}>
                   <option value="">{t('checkout.selectPickupPoint')}</option>
-                  {pickupPoints.map(point => <option key={point.id} value={point.id}>{point.address}</option>)}
+                  {pickupPoints.map(point => <option key={point.id} value={point.id}>
+                    {pickupCity && point.address.startsWith(pickupCity + ', ') ? point.address.slice(pickupCity.length + 2) : point.address}
+                  </option>)}
                 </select>
               </label>
               {selected?.type === 'pickup' && <p className={styles.priceNote}>{formatDays(selected)} · {format(selected.priceMinor)}</p>}
             </div>}
-            {deliveryType === 'courier' && courierOptions.length > 1 && <fieldset className={styles.methods}>
+            {deliveryType === 'courier' && sameCity && courierOptions.length > 1 && <fieldset className={styles.methods}>
               <legend>{t('checkout.courierOptions')}</legend>
               {courierOptions.map(method => <label className={styles.deliveryOption} key={method.id}>
                 <input type="radio" name="delivery" value={method.id} checked={deliveryId === method.id} onChange={() => setDeliveryId(method.id)} />
@@ -275,7 +291,8 @@ export default function CheckoutPage() {
                 <strong>{format(method.priceMinor)}</strong>
               </label>)}
             </fieldset>}
-            {selected?.type === 'courier' && <>
+            {deliveryType === 'courier' && sameCity && !courierOptions.length && <p className={styles.priceNote}>{t('checkout.courierUnavailable')}</p>}
+            {deliveryType === 'courier' && sameCity && activeCourier && <>
               {addresses.filter(address => address.city === cityDraft).length > 1 && <label className={styles.nameField}>
                 {t('checkout.savedAddress')}
                 <select value={addressId} onChange={event => {
@@ -293,7 +310,7 @@ export default function CheckoutPage() {
                 <input name="address" value={street} onChange={event => setStreet(event.target.value)} autoComplete="street-address" minLength={8} maxLength={240} required />
               </label>}
             </>}
-            {canOrder && <button type="submit" className={styles.confirm} disabled={!selected || !sameCity}>{t('checkout.nextStep')}</button>}
+            {canOrder && <button type="submit" className={styles.confirm} disabled={!selectedMethod || !sameCity}>{t('checkout.nextStep')}</button>}
           </form>}
           {activeStage === 'recipient' && <form onSubmit={event => {
             event.preventDefault();
@@ -332,7 +349,7 @@ export default function CheckoutPage() {
                 setRequest({ city: request.city });
               }}>{t('checkout.refreshQuote')}</button>}
             </div>}
-            <button type="submit" className={styles.confirm} disabled={orderStatus === 'pending' || !selected || !sameCity}>
+            <button type="submit" className={styles.confirm} disabled={orderStatus === 'pending' || !selectedMethod || !sameCity}>
               {t(orderStatus === 'pending' ? 'checkout.placing' : 'checkout.placeOrder')}
             </button>
           </form>}
@@ -351,12 +368,12 @@ export default function CheckoutPage() {
             </li>)}
           </ul>
           <p className={styles.itemCount}><span>{t('checkout.subtotal')}</span><strong>{format(current.subtotalMinor)}</strong></p>
-          {selected && <div role="status">
-            <p className={styles.itemCount}><span>{t('nav.delivery')}</span><strong>{format(selected.priceMinor)}</strong></p>
-            <p className={styles.subtotal}><span>{t('checkout.finalTotal')}</span><strong data-testid="quote-total">{format(selected.totalMinor)}</strong></p>
+          {sameCity && selectedMethod && <div role="status">
+            <p className={styles.itemCount}><span>{t('nav.delivery')}</span><strong>{format(selectedMethod.priceMinor)}</strong></p>
+            <p className={styles.subtotal}><span>{t('checkout.finalTotal')}</span><strong data-testid="quote-total">{format(selectedMethod.totalMinor)}</strong></p>
           </div>}
-          <p className={styles.priceNote}>{!selected && t('checkout.totalAfterChoice')}{selected && !current.canPlaceOrder && t('checkout.paymentPending')}</p>
-          {selected && current.canPlaceOrder && !customer && <p className={styles.priceNote}>
+          <p className={styles.priceNote}>{(!selectedMethod || !sameCity) && t('checkout.totalAfterChoice')}{selectedMethod && !current.canPlaceOrder && t('checkout.paymentPending')}</p>
+          {sameCity && selectedMethod && current.canPlaceOrder && !customer && <p className={styles.priceNote}>
             <Link className={styles.returnLink} to="/login?next=/checkout">{t('checkout.signInToOrder')}</Link>
           </p>}
           <Link to="/cart" className={styles.returnLink}>{t('checkout.backToCart')}</Link>

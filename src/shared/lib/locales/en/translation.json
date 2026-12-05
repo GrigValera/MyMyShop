@@ -94,6 +94,9 @@
   },
   "checkout": {
     "deliveryAddress": "Delivery address",
+    "pickupCity": "Pickup city",
+    "pickupAddress": "Pickup point address",
+    "courierUnavailable": "Courier delivery is unavailable for this city. You can pick up your order in another city.",
     "steps":{"city":"Delivery city","delivery":"Delivery method","recipient":"Recipient details","payment":"Payment"}, "stepCount":"Step {{step}} of {{total}}", "nextStep":"Continue", "stepBack":"Back", "courierOptions":"Courier delivery",
     "pickupPoint": "Pickup location", "selectPickupPoint": "Choose a pickup location",
     "cityPlaceholder": "Enter a city",
@@ -226,15 +229,17 @@
     "continue": "Continue Shopping"
   },
   "about": {
-    "title": "About Us",
-    "whoWeAre": "Who We Are",
-    "whoWeAreText": "MyMy Shop is a modern platform for purchasing quality products. We have been operating since 2024 and have already won the trust of thousands of customers.",
-    "mission": "Our Mission",
-    "missionText": "To provide our customers with the best shopping experience by offering only quality products at affordable prices.",
-    "values": "Our Values",
-    "value1": "Quality First",
-    "value2": "Customer Focus",
-    "value3": "Innovation and Growth"
+    "title": "About MyMy Shop",
+    "intro": "An online shop for everyday purchases. Browse beauty products, groceries, electronics, home essentials, and accessories.",
+    "catalogTitle": "Find a product",
+    "catalogText": "Search by name or browse a category. Product pages show specifications, availability, reviews, and prices.",
+    "catalogLink": "Browse the catalog",
+    "deliveryTitle": "Get your order",
+    "deliveryText": "Review the items in your cart, then choose a courier or a collection point in an available city. You can see the delivery cost before confirming.",
+    "deliveryLink": "Delivery information",
+    "supportTitle": "Get help with a purchase",
+    "supportText": "Check your account for your order number and status. If you need help, use the contact form and include the order number.",
+    "supportLink": "Contact the shop"
   },
   "delivery": {
     "title": "Delivery",

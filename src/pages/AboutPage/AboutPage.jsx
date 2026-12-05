@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import styles from './AboutPage.module.css';
 
 const AboutPage = () => {
@@ -7,23 +8,15 @@ const AboutPage = () => {
   return (
     <div className={styles.aboutPage}>
       <h1>{t('about.title')}</h1>
+      <p className={styles.intro}>{t('about.intro')}</p>
       <div className={styles.content}>
-        <section>
-          <h2>{t('about.whoWeAre')}</h2>
-          <p>{t('about.whoWeAreText')}</p>
-        </section>
-        <section>
-          <h2>{t('about.mission')}</h2>
-          <p>{t('about.missionText')}</p>
-        </section>
-        <section>
-          <h2>{t('about.values')}</h2>
-          <ul>
-            <li>✓ {t('about.value1')}</li>
-            <li>✓ {t('about.value2')}</li>
-            <li>✓ {t('about.value3')}</li>
-          </ul>
-        </section>
+        {[['catalog', '/products'], ['delivery', '/delivery'], ['support', '/contact']].map(([section, path]) => (
+          <section key={section}>
+            <h2>{t('about.' + section + 'Title')}</h2>
+            <p>{t('about.' + section + 'Text')}</p>
+            <Link to={path}>{t('about.' + section + 'Link')}</Link>
+          </section>
+        ))}
       </div>
     </div>
   );
