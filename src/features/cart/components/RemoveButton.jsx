@@ -1,14 +1,16 @@
+import { localizeCatalog } from '../../products/data/localizeCatalog';
 import { useTranslation } from 'react-i18next';
 import styles from './RemoveButton.module.css';
 
 const RemoveButton = ({ item, onClick, className = '' }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const title = localizeCatalog(item.title, i18n.resolvedLanguage);
 
   return (
     <button
       type="button"
       className={`${styles.button} ${className}`}
-      aria-label={t('cart.removeItem', { title: item.title })}
+      aria-label={t('cart.removeItem', { title })}
       onClick={onClick}
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">

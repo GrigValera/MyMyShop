@@ -1,3 +1,4 @@
+import { localizeCatalog } from '../../products/data/localizeCatalog';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector, useStore } from 'react-redux';
@@ -8,7 +9,8 @@ import QuantityStepIcon from './QuantityStepIcon';
 import styles from './CartProductControl.module.css';
 
 const CartProductControl = ({ item, size = 'sm', variant = 'card', className = '', containerClassName = '' }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const title = localizeCatalog(item.product.title, i18n.resolvedLanguage);
   const dispatch = useDispatch();
   const store = useStore();
   const quantity = useSelector(state => selectCartProductQuantity(state, item));
@@ -30,7 +32,7 @@ const CartProductControl = ({ item, size = 'sm', variant = 'card', className = '
   }, [quantity]);
 
   const announce = (key, count) => {
-    setAnnouncement(t(key, { title: item.product.title, count }));
+    setAnnouncement(t(key, { title, count }));
     window.clearTimeout(timeout.current);
     timeout.current = window.setTimeout(() => setAnnouncement(''), 3000);
   };
@@ -59,16 +61,16 @@ const CartProductControl = ({ item, size = 'sm', variant = 'card', className = '
         {t(atStockLimit ? 'product.outOfStock' : 'product.addToCart')}
       </Button>
     ) : (
-      <div className={styles.inCart} role="group" aria-label={t('cart.quantityFor', { title: item.product.title })}>
+      <div className={styles.inCart} role="group" aria-label={t('cart.quantityFor', { title })}>
         <span className={styles.inCartLabel}>{t('cartFeedback.inCart')}</span>
         <div className={styles.stepper}>
           <button ref={minusRef} type="button" className={styles.stepButton} onClick={decrease}
-            aria-label={t('cart.decreaseQuantity', { title: item.product.title })}>
+            aria-label={t('cart.decreaseQuantity', { title })}>
             <QuantityStepIcon direction="decrease" />
           </button>
           <span className={styles.value}>{quantity}</span>
           <button ref={plusRef} type="button" className={styles.stepButton} onClick={increase} disabled={atStockLimit}
-            aria-label={t('cart.increaseQuantity', { title: item.product.title })}>
+            aria-label={t('cart.increaseQuantity', { title })}>
             <QuantityStepIcon direction="increase" />
           </button>
         </div>

@@ -1,3 +1,4 @@
+import { localizeCatalog } from '../../../features/products/data/localizeCatalog';
 import { formatStorePrice } from '../../lib/formatStorePrice';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
@@ -70,10 +71,10 @@ const CartDrawer = ({ isOpen, onClose }) => {
                 {cartItems.map((item) => {
                   return (
                     <div key={`${item.source || 'demo'}-${item.id}-${item.hasDiscount}-${item.price}`} className={styles.cartItem}>
-                      <ProductImage className={styles.cartItemImage} src={item.image} alt={item.title} width={48} height={48} loading="eager" />
+                      <ProductImage className={styles.cartItemImage} src={item.image} alt={localizeCatalog(item.title, i18n.resolvedLanguage)} width={48} height={48} loading="eager" />
                       <div className={styles.cartItemInfo}>
                         <p className={styles.cartItemTitle}>
-                          {item.title}
+                          {localizeCatalog(item.title, i18n.resolvedLanguage)}
                         </p>
                         <p className={styles.cartItemPrice}>{formatStorePrice(item.price, i18n.language)}</p>
                         {item.hasDiscount && (

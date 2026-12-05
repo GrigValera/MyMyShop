@@ -10,13 +10,14 @@ export const normalizePriceRange = (min, max) => ({
 });
 
 export const applyCatalogPipeline = (products, {
-  search = '', categories = [], minPrice = '', maxPrice = '', sort = 'default',
+  search = '', categories = [], minPrice = '', maxPrice = '', sort = 'default', localizedText = () => '',
 } = {}) => {
   const term = search.trim().toLocaleLowerCase();
   const selected = new Set(categories);
   const { min, max } = normalizePriceRange(minPrice, maxPrice);
   const results = products
-    .filter(product => !term || `${product.title} ${product.description || ''}`.toLocaleLowerCase().includes(term))
+    .filter(product => !term || `${product.title} ${product.description || ''}`.toLocaleLowerCase().includes(term)
+      || localizedText(product).toLocaleLowerCase().includes(term))
     .filter(product => selected.size === 0 || selected.has(product.category))
     .filter(product => (min === null || product.price >= min) && (max === null || product.price <= max))
     .map((product, index) => ({ product, index }));

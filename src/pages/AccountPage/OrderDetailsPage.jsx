@@ -1,3 +1,4 @@
+import { localizeCatalog } from '../../features/products/data/localizeCatalog';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -78,9 +79,9 @@ export default function OrderDetailsPage() {
       <h2 id="order-items-title">{t('orders.itemsTitle')}</h2>
       <ul className={styles.itemList}>
         {order.items.map((item, index) => <li className={styles.item} key={`${item.productId ?? 'snapshot'}-${index}`}>
-          <ProductImage src={orderItemImage(item)} alt={item.titleSnapshot} width={88} height={88} />
+          <ProductImage src={orderItemImage(item)} alt={localizeCatalog(item.titleSnapshot, i18n.resolvedLanguage)} width={88} height={88} />
           <div className={styles.itemCopy}>
-            <h3>{item.titleSnapshot}</h3>
+            <h3>{localizeCatalog(item.titleSnapshot, i18n.resolvedLanguage)}</h3>
             <p>{t('orders.unitPrice')}: {money(item.unitPriceMinor)} · {t('orders.quantity')}: {item.quantity}</p>
           </div>
           <strong className={styles.lineTotal}>{money(item.lineTotalMinor)}</strong>

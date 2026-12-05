@@ -1,3 +1,4 @@
+import { localizeCatalog } from '../../features/products/data/localizeCatalog';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -62,7 +63,7 @@ export default function OrdersPage() {
               {order.items.slice(0, 2).map((item) => <ProductImage key={item.lineKey || item.productId} src={orderItemImage(item)} alt="" width={72} height={72} />)}
             </div>
             <div className={styles.summary}>
-              <p>{order.items.map((item) => item.titleSnapshot).join(' · ')}</p>
+              <p>{order.items.map((item) => localizeCatalog(item.titleSnapshot, i18n.resolvedLanguage)).join(' · ')}</p>
               <span>{t('orders.itemCount', { count: countOrderItems(order) })}</span>
             </div>
           </div>

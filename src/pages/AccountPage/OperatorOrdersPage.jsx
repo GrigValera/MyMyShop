@@ -1,3 +1,4 @@
+import { localizeCatalog } from '../../features/products/data/localizeCatalog';
 import { apiPath } from '../../shared/lib/apiPath';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -52,7 +53,7 @@ export default function OperatorOrdersPage() {
           </div>
           <strong>{formatOrderMoney(order.totals.totalMinor, order.currency, i18n.language)}</strong>
         </div>
-        <p>{order.items.map(item => `${item.titleSnapshot} × ${item.quantity}`).join(' · ')}</p>
+        <p>{order.items.map(item => `${localizeCatalog(item.titleSnapshot, i18n.resolvedLanguage)} × ${item.quantity}`).join(' · ')}</p>
         <p>{order.deliverySnapshot.recipientLabel} · {order.deliverySnapshot.phone}</p>
         <p>{order.deliverySnapshot.methodLabel} · {order.deliverySnapshot.addressLines.join(', ')}</p>
         {order.status !== 'delivered' && <Button disabled={Boolean(pending)} onClick={() => update(order.id, order.status === 'processing' ? 'ready' : 'deliver')}>

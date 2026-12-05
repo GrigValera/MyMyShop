@@ -1,3 +1,4 @@
+import { localizeCatalog } from '../../features/products/data/localizeCatalog';
 import { formatStorePrice } from '../../shared/lib/formatStorePrice';
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -367,7 +368,7 @@ export default function CheckoutPage() {
           <ul>
             {current.lines.map(item => <li key={item.lineKey}>
               <div className={styles.itemInfo}>
-                <span>{item.title}</span>
+                <span>{localizeCatalog(item.title, i18n.resolvedLanguage)}</span>
                 <span className={styles.itemQuantity}>{t('checkout.quantity', { count: item.quantity })} · {format(item.unitMinor)}</span>
               </div>
               <strong>{format(item.totalMinor)}</strong>
@@ -400,7 +401,7 @@ export default function CheckoutPage() {
       <ul>
         {preview.items.map((item) => <li key={`${item.source || 'demo'}-${item.id}-${item.hasDiscount}-${item.price}`}>
           <div className={styles.itemInfo}>
-            <span>{item.title}</span>
+            <span>{localizeCatalog(item.title, i18n.resolvedLanguage)}</span>
             <span className={styles.itemQuantity}>{t('checkout.quantity', { count: item.quantity })}</span>
           </div>
           <strong>{formatStorePrice((item.price * item.quantity), i18n.language)}</strong>

@@ -1,3 +1,4 @@
+import { localizeCatalog } from '../../features/products/data/localizeCatalog';
 import { formatStorePrice } from '../../shared/lib/formatStorePrice';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -60,11 +61,11 @@ const CartPage = () => {
                     originalPrice: item.originalPrice,
                   } : undefined}
                   className={styles.productLink}
-                  aria-label={t('cart.viewProduct', { title: item.title })}
+                  aria-label={t('cart.viewProduct', { title: localizeCatalog(item.title, i18n.resolvedLanguage) })}
                 >
                   <ProductImage className={styles.cartItemImage} src={item.image} alt="" width={80} height={80} />
                   <div className={styles.cartItemDetails}>
-                    <h3>{item.title}</h3>
+                    <h3>{localizeCatalog(item.title, i18n.resolvedLanguage)}</h3>
                     <p className={styles.cartItemPrice}>{formatStorePrice(item.price, i18n.language)}</p>
                     {item.hasDiscount && (
                       <p className={styles.discountBadge}>-{Math.round(item.discountPercent)}%</p>

@@ -1,3 +1,4 @@
+import { localizeCatalog } from '../../features/products/data/localizeCatalog';
 import { formatStorePrice } from '../../shared/lib/formatStorePrice';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -58,12 +59,12 @@ const HomePage = () => {
                   <ProductImage
                     className={styles.productImage}
                     src={product.thumbnail || product.images?.[0]}
-                    alt={product.title}
+                    alt={localizeCatalog(product.title, i18n.resolvedLanguage)}
                     loading={index < 2 ? 'eager' : 'lazy'}
                   />
                   <div className={styles.productInfo}>
                     <h3 className={styles.productTitle}>
-                      {product.title}
+                      {localizeCatalog(product.title, i18n.resolvedLanguage)}
                     </h3>
                     <p className={styles.productCategory}>{product.category}</p>
                     <div className={styles.rating}>

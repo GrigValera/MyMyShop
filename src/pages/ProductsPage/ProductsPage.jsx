@@ -1,3 +1,4 @@
+import { localizeCatalog } from '../../features/products/data/localizeCatalog';
 import { formatStorePrice } from '../../shared/lib/formatStorePrice';
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -157,11 +158,12 @@ const ProductsPage = () => {
 
   const { products: sortedProducts, count } = useMemo(() => applyCatalogPipeline(allProducts, {
     search: isApiMode ? '' : appliedSearchQuery,
+    localizedText: product => `${localizeCatalog(product.title, i18n.resolvedLanguage)} ${localizeCatalog(product.description || '', i18n.resolvedLanguage)}`,
     categories: selectedCategories,
     minPrice,
     maxPrice,
     sort: sortBy,
-  }), [allProducts, appliedSearchQuery, selectedCategories, minPrice, maxPrice, sortBy, isApiMode]);
+  }), [allProducts, appliedSearchQuery, selectedCategories, minPrice, maxPrice, sortBy, isApiMode, i18n.resolvedLanguage]);
   const normalizedPrice = normalizePriceRange(minPrice, maxPrice);
   const activeFilters = [
     ...(searchQuery.trim() ? [`${t('filter.search')}: ${searchQuery.trim()}`] : []),
@@ -253,12 +255,12 @@ const ProductsPage = () => {
                   <ProductImage
                     className={styles.productImage}
                     src={product.thumbnail || product.images?.[0]}
-                    alt={product.title}
+                    alt={localizeCatalog(product.title, i18n.resolvedLanguage)}
                     loading={index < 4 ? 'eager' : 'lazy'}
                   />
                   <div className={styles.productInfo}>
                     <h3 className={styles.productTitle}>
-                      {product.title}
+                      {localizeCatalog(product.title, i18n.resolvedLanguage)}
                     </h3>
                     <p className={styles.productCategory}>{t('categories.' + product.category, { defaultValue: product.category })}</p>
                     <div className={styles.rating}>
