@@ -209,6 +209,11 @@ export default function CheckoutPage() {
 
     return <div className={`${styles.page} ${styles.livePage}`}>
       <h1 ref={headingRef} tabIndex={-1}>{t('checkout.liveTitle')}</h1>
+      <ol className={styles.progress} aria-label={t('checkout.checkoutProgress')}>
+        {stepNames.map((step, index) => <li key={step} aria-current={index === stepIndex ? 'step' : undefined} data-complete={index < stepIndex}>
+          <span aria-hidden="true">{index + 1}</span>{t(step === 'destination' ? 'checkout.destinationStep' : 'checkout.steps.' + step)}
+        </li>)}
+      </ol>
       <div className={styles.liveGrid}>
         <section className={styles.summary} aria-labelledby="delivery-heading">
           <p className={styles.stepCount}>{t('checkout.stepCount', { step: stepIndex + 1, total: stepNames.length })}</p>
@@ -242,6 +247,7 @@ export default function CheckoutPage() {
             if (deliveryType) setStage('destination');
           }}>
             {city && <p className={styles.priceNote}>{city}</p>}
+            {city && pickupCities.length > 0 && !pickupAtHome && <p className={styles.pickupNotice}>{t('checkout.pickupElsewhere', { city })}</p>}
             <fieldset className={styles.methods} aria-labelledby="delivery-heading">
               {(pickupCities.length > 0 || pickupPoints.length > 0) && <label className={styles.deliveryOption}>
                 <input type="radio" name="delivery-type" checked={deliveryType === 'pickup'} onChange={() => chooseDelivery('pickup')} />

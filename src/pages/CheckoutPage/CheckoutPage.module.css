@@ -25,8 +25,8 @@
 .methods { display: grid; gap: .65rem; border: 0; padding: 0; margin: 1rem 0; }
 .methods legend { margin-bottom: .55rem; font-weight: 600; }
 .methods label { display: flex; align-items: center; gap: .6rem; border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: .65rem; min-height: 44px; cursor: pointer; }
-.confirm { width: 100%; min-height: 48px; padding: .65rem; margin-top: 1rem; background: #462eb2; border: 0; border-radius: var(--radius-md); color: #fff; font-weight: 700; cursor: pointer; }
-.confirm:hover { background: #39218e; }
+.confirm { width: 100%; min-height: 48px; padding: .65rem; margin-top: 1rem; background: linear-gradient(110deg,#8756ee,#7839e5); border: 0; border-radius: var(--radius-md); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.confirm:hover:not(:disabled) { background: linear-gradient(110deg,#7542da,#6428cd); }
 .confirm:focus-visible, .nameField input:focus-visible, .order summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
 .nameField { display: grid; gap: .35rem; margin-top: 1rem; font-weight: 600; }
 .nameField input { min-height: 44px; width: 100%; padding: .55rem .65rem; border: 1px solid var(--border-medium); border-radius: var(--radius-md); color: var(--text-primary); background: var(--bg-card); font: inherit; }
@@ -63,6 +63,13 @@
 
 .stepCount { margin: 0 0 var(--spacing-2); color: var(--text-secondary); font-size: var(--font-size-sm); }
 .pickupChoice { margin-top: var(--spacing-3); }
-.stepBack { min-height: 44px; padding: 0; margin-top: var(--spacing-2); border: 0; background: transparent; color: var(--text-primary); cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+.stepBack { min-height: 44px; padding: .5rem 1rem; margin-top: var(--spacing-3); border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-tertiary); color: var(--text-primary); cursor: pointer; font: inherit; font-weight: 600; }
+.stepBack:hover { border-color: var(--color-primary); }
+.progress { display: flex; flex-wrap: wrap; list-style: none; gap: .55rem 1rem; margin: 0 0 1.15rem; padding: 0; }
+.progress li { display: flex; align-items: center; gap: .35rem; color: var(--text-secondary); font-size: .86rem; }
+.progress span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--bg-tertiary); }
+.progress [aria-current="step"] { color: var(--text-primary); font-weight: 700; }
+.progress [aria-current="step"] span { background: var(--color-primary); color: #fff; }
+.pickupNotice { padding: .75rem; margin: 0 0 .75rem; border-radius: var(--radius-md); background: var(--bg-tertiary); color: var(--text-primary); line-height: 1.5; }
 .stepBack:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
 .confirm:disabled { opacity: .65; cursor: default; }

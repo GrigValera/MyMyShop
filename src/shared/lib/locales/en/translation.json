@@ -95,6 +95,9 @@
   "checkout": {
     "deliveryAddress": "Delivery address",
     "pickupCity": "Pickup city",
+    "pickupElsewhere": "There is no pickup point in {{city}}. Choose a convenient point in another city or select courier delivery.",
+    "checkoutProgress": "Checkout steps",
+    "destinationStep": "Destination",
     "pickupAddress": "Pickup point address",
     "courierUnavailable": "Courier delivery is unavailable for this city. You can pick up your order in another city.",
     "steps":{"city":"Delivery city","delivery":"Delivery method","recipient":"Recipient details","payment":"Payment"}, "stepCount":"Step {{step}} of {{total}}", "nextStep":"Continue", "stepBack":"Back", "courierOptions":"Courier delivery",
@@ -285,6 +288,11 @@
     "customerProfileSaved": "Changes saved.", "phoneHint": "We will use this number at checkout.", "phoneError": "Enter at least 10 digits, including the area code.",
     "tools": {
       "ratingValue": "{{value}} out of 5",
+      "ratingCount": "{{value}} out of 5",
+      "purchases": "My purchases",
+      "reviewIntro": "You can leave a review for a product you bought.",
+      "reviewSent": "Your review has been submitted.",
+      "editReview": "Edit review",
       "viewReview": "Open product reviews","noAddresses": "No saved addresses yet.", "addAddress": "Add address", "rating": "Rating", "comment": "Your review", "saveReview": "Save review", "noReviews": "You can review a product after receiving it.", "currentPassword": "Current password", "newPassword": "New password", "changePassword": "Change password", "saved": "Changes saved.", "error": "Could not save. Check the details and try again.", "passwordError": "Check your current password and try again."},
     "manageOrders": "Manage orders",
   "title": "My Account",

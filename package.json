@@ -20,6 +20,7 @@
     "server:test": "node --test server/tests/*.test.js"
   },
   "dependencies": {
+    "@huggingface/transformers": "3.8.1",
     "@reduxjs/toolkit": "^2.11.2",
     "fastify": "^5.12.7",
     "i18next": "^26.0.8",

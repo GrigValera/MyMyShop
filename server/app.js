@@ -11,6 +11,7 @@ import { createSessionService } from './auth/sessionService.js';
 import { createDemoIdentityVerifier } from './auth/demoIdentityVerifier.js';
 import { createCustomerIdentity } from './auth/customerIdentity.js';
 import { calculateQuote, loadCheckoutCatalog, quoteSchema } from './checkout/quote.js';
+import { translateImportedCatalog } from './catalogTranslation.js';
 import { createOrderRepository, orderSchema } from './checkout/orders.js';
 import { createCustomerTools } from './profile/customerTools.js';
 import { expandLocalPickupPoints } from './checkout/localPickupPoints.js';
@@ -143,6 +144,17 @@ export function buildApp({ config, db, deliverCustomerMail = sendCustomerMail, l
   app.setNotFoundHandler((request, reply) => sendError(reply, 404, 'not_found', request.id));
 
   app.get('/api/v1/health', () => ({ status: 'ok' }));
+  app.post('/api/v1/catalog-translation', {
+    schema: { body: {
+      type: 'object', required: ['texts'], additionalProperties: false,
+      properties: { texts: { type: 'array', minItems: 1, maxItems: 12, items: { type: 'string', minLength: 1, maxLength: 1500 } } },
+    } },
+  }, async (request, reply) => {
+    if (!requireOrigin(request, reply)) return reply;
+    const translations = await translateImportedCatalog(request.body.texts);
+    if (!translations) return sendError(reply, 503, 'dependency_unavailable', request.id);
+    return { translations };
+  });
   app.post('/api/v1/support', { schema: { body: {
     type: 'object', additionalProperties: false, required: ['email', 'message'],
     properties: {

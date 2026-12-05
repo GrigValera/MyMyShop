@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +6,34 @@ import { customerTool } from '../../features/account/api/customerTools';
 import { minimumPasswordLength } from '../../../server/auth/passwordPolicy';
 import AccountPlaceholder from './AccountPlaceholder';
 import styles from './AccountPage.module.css';
+
+function ReviewCard({ item, busy, feedback, submit }) {
+  const { t } = useTranslation();
+  const [rating, setRating] = useState(item.rating ?? 0);
+  const [editing, setEditing] = useState(!item.rating);
+  const collapsed = feedback === 'saved' || !editing;
+  return <article className={styles.toolsForm}>
+    <h2>{item.title}</h2>
+    {collapsed ? <>
+      <p role="status">{t('account.tools.reviewSent')}</p>
+      <Button type="button" variant="secondary" onClick={() => { setEditing(true); submit(null); }}>{t('account.tools.editReview')}</Button>
+    </> : <form onSubmit={event => submit(event)}>
+      <fieldset className={styles.rating}>
+        <legend>{t('account.tools.rating')}</legend>
+        <div className={styles.ratingOptions}>
+          {[1, 2, 3, 4, 5].map(value => <label className={styles.ratingOption} key={value}>
+            <input type="radio" name="rating" value={value} checked={value === rating} onChange={() => setRating(value)} aria-label={t('account.tools.ratingValue', { value })} />
+            <span aria-hidden="true" data-filled={value <= rating}>{value <= rating ? '★' : '☆'}</span>
+          </label>)}
+          <span aria-live="polite">{t('account.tools.ratingCount', { value: rating })}</span>
+        </div>
+      </fieldset>
+      <label className={styles.field}>{t('account.tools.comment')}<textarea name="comment" defaultValue={item.comment} maxLength={1000} required /></label>
+      <Button type="submit" disabled={busy || !rating}>{t('account.tools.saveReview')}</Button>
+      {feedback === 'error' && <p role="alert">{t('account.tools.error')}</p>}
+    </form>}
+  </article>;
+}
 
 function CustomerTools({ section }) {
   const { t } = useTranslation();
@@ -34,7 +61,10 @@ function CustomerTools({ section }) {
       const result = await customerTool(path, method, fields);
       if (section === 'addresses') setData([result]);
       if (section === 'settings') form?.reset();
-      if (reviewId) setReviewFeedback(value => ({ ...value, [reviewId]: 'saved' }));
+      if (reviewId) {
+        setData(items => items.map(item => item.id === reviewId ? { ...item, rating: fields.rating, comment: fields.comment } : item));
+        setReviewFeedback(value => ({ ...value, [reviewId]: 'saved' }));
+      }
       else setMessage('saved');
       setRevision(value => value + 1);
     } catch {
@@ -59,25 +89,16 @@ function CustomerTools({ section }) {
       <Button type="submit" disabled={busy}>{t(data.length ? 'account.save' : 'account.tools.addAddress')}</Button>
     </form>}
     {section === 'reviews' && <>
+      {Boolean(data?.length) && <><h2>{t('account.tools.purchases')}</h2><p>{t('account.tools.reviewIntro')}</p></>}
       {data?.length === 0 && <p>{t('account.tools.noReviews')}</p>}
-      {data?.map(item => <form key={item.id} className={styles.toolsForm} onSubmit={event => submit(event, 'reviews', 'PUT', fields => ({
-        ...fields, productId: item.id, rating: Number(fields.rating),
-      }))}>
-        <h2>{item.title}</h2>
-        <fieldset className={styles.rating}>
-          <legend>{t('account.tools.rating')}</legend>
-          <div className={styles.ratingOptions}>{[1, 2, 3, 4, 5].map(value => <label className={styles.ratingOption} key={value}>
-            <input type="radio" name="rating" value={value} defaultChecked={value === (item.rating || 5)} aria-label={t('account.tools.ratingValue', { value })} />
-            <span aria-hidden="true">★</span>
-          </label>)}</div>
-        </fieldset>
-        <label className={styles.field}>{t('account.tools.comment')}<textarea name="comment" defaultValue={item.comment} maxLength={1000} required /></label>
-        <div className={styles.actions}>
-          <Button type="submit" disabled={busy}>{t('account.tools.saveReview')}</Button>
-          {reviewFeedback[item.id] === 'saved' && <Link to={`/product/${item.id.split(':')[1]}${item.id.startsWith('api:') ? '?source=api' : ''}#reviews`}>{t('account.tools.viewReview')}</Link>}
-        </div>
-        <p role={reviewFeedback[item.id] === 'error' ? 'alert' : 'status'} className={styles.reviewFeedback}>{reviewFeedback[item.id] && t(`account.tools.${reviewFeedback[item.id]}`)}</p>
-      </form>)}
+      {data?.map(item => <ReviewCard key={item.id} item={item} busy={busy} feedback={reviewFeedback[item.id]}
+        submit={event => {
+          if (!event) {
+            setReviewFeedback(value => ({ ...value, [item.id]: '' }));
+            return;
+          }
+          submit(event, 'reviews', 'PUT', fields => ({ ...fields, productId: item.id, rating: Number(fields.rating) }));
+        }} />)}
     </>}
     {section === 'settings' && <><form className={styles.toolsForm} onSubmit={event => {
       submit(event, 'password', 'PATCH');
