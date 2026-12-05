@@ -31,9 +31,12 @@ export function createCustomerTools(db, orders) {
       const purchased = new Map();
       for (const order of orders.list(actorId)) {
         if (order.status !== 'delivered') continue;
-        for (const item of order.items) purchased.set(item.productId, {
-          id: item.productId, title: item.titleSnapshot, ...saved.get(item.productId),
-        });
+        for (const item of order.items) {
+          if (purchased.has(item.productId)) continue;
+          purchased.set(item.productId, {
+            id: item.productId, title: item.titleSnapshot, image: item.imageSnapshot, ...saved.get(item.productId),
+          });
+        }
       }
       return [...purchased.values()];
     },

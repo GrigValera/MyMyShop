@@ -35,6 +35,12 @@ export default function ChatBot() {
     form.reset();
   }
 
+  function handleComposerKey(event) {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (event.currentTarget.value.trim()) event.currentTarget.form.requestSubmit();
+  }
+
   return <div className={styles.chatBot}>
     {!open ? <button type="button" className={styles.chatToggle} onClick={() => setOpen(true)} aria-label={t('chatBot.tooltip')}>
       <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" /><path d="M7 11h10" /></svg>
@@ -55,7 +61,8 @@ export default function ChatBot() {
         </div>)}
       </div>
       <form className={styles.chatInput} onSubmit={ask}>
-        <textarea name="question" rows={2} required maxLength={2000} aria-label={t('support.question')} placeholder={t('support.question')} />
+        <textarea name="question" rows={1} maxLength={2000} onKeyDown={handleComposerKey}
+          aria-label={t('support.question')} placeholder={t('support.question')} />
         <button type="submit">{t('support.find')}</button>
       </form>
     </section>}

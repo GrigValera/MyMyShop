@@ -12,6 +12,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
+    "catalog:translate": "node server/translation/generateCatalog.js",
     "preview": "vite preview",
     "test": "npm run build && playwright test",
     "server:dev": "node --watch --env-file-if-exists=.env server/index.js",
@@ -20,7 +21,7 @@
     "server:test": "node --test server/tests/*.test.js"
   },
   "dependencies": {
-    "@huggingface/transformers": "3.8.1",
+    "@browsermt/bergamot-translator": "0.4.9",
     "@reduxjs/toolkit": "^2.11.2",
     "fastify": "^5.12.7",
     "i18next": "^26.0.8",

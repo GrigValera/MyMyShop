@@ -10,23 +10,21 @@ export async function translateImportedCatalog(texts) {
   const job = queue.then(async () => {
     const missing = [...new Set(texts.filter(value => !cache.has(value)))];
     if (missing.length) {
-      model ??= import('@huggingface/transformers').then(({ env, pipeline }) => {
-        if (process.env.SHOP_TRANSLATION_CACHE) env.cacheDir = process.env.SHOP_TRANSLATION_CACHE;
-        return pipeline('translation', 'Xenova/opus-mt-en-ru', {
-          dtype: 'q8',
-          session_options: { intraOpNumThreads: 2, interOpNumThreads: 1 },
-        });
-      }).catch(error => {
+      let timer;
+      model ??= await import('./translation/bergamot.js').then(({ createCatalogTranslator }) => createCatalogTranslator());
+      const translator = model;
+      const result = await Promise.race([translator.translate(missing), new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Catalog translation timed out')), 22_000);
+      })]).catch(error => {
         model = undefined;
         retryAt = Date.now() + 60_000;
+        void translator.close();
         throw error;
-      });
-      const translate = await model;
-      const result = await translate(missing, { max_new_tokens: 320, num_beams: 2 });
+      }).finally(() => clearTimeout(timer));
       if (!Array.isArray(result) || result.length !== missing.length) return null;
       for (const [index, input] of missing.entries()) {
-        const value = result[index]?.translation_text;
-        if (typeof value === 'string' && value.trim()) cache.set(input, value.trim().replace(/([!?])\1{2,}/g, '$1'));
+        const value = result[index];
+        if (value) cache.set(input, value);
       }
     }
     const output = texts.map(value => cache.get(value) ?? value);

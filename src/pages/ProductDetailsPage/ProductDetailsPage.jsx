@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useGetProductByIdQuery } from '../../features/products/api/productsApi';
 import { getDemoProductById } from '../../features/products/data/demoProducts';
 import catalogReviews from '../../features/products/data/catalog-reviews.json';
+import { hasCatalogTranslation, localizeCatalog } from '../../features/products/data/localizeCatalog';
 import { catalogGallery } from '../../features/products/data/catalogMedia';
 import ProductImage from '../../features/products/components/ProductImage';
 import { Button, Loader } from '../../shared/ui';
@@ -129,22 +130,24 @@ const ProductDetailsPage = () => {
   const language = i18n.resolvedLanguage;
   const activeTranslation = language === 'ru' && translated?.id === id && translated?.source === reviewSource ? translated : null;
   useEffect(() => {
-    if (language !== 'ru' || !product?.description) return;
+    if (language !== 'ru' || !isApiMode || !product?.title) return;
+    const inputs = [product.title, product.description, ...(imported ?? []).map(review => review.comment)];
+    const missing = [...new Set(inputs.filter(text => text && !hasCatalogTranslation(text)))].slice(0, 12);
+    if (!missing.length) return;
     const controller = new AbortController();
-    const comments = (imported ?? []).slice(0, 11).map(review => review.comment);
     fetch(apiPath('/api/v1/catalog-translation'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ texts: [product.description, ...comments] }),
+      body: JSON.stringify({ texts: missing }),
       signal: controller.signal,
     }).then(response => response.ok ? response.json() : null).then(result => {
       if (!controller.signal.aborted && result) {
-        const [description, ...comments] = result.translations;
-        setTranslated({ id, source: reviewSource, description, comments });
+        const texts = new Map(missing.map((text, index) => [text, result.translations[index]]));
+        setTranslated({ id, source: reviewSource, texts });
       }
     }).catch(() => {});
     return () => controller.abort();
-  }, [id, imported, language, product?.description, reviewSource]);
+  }, [id, imported, isApiMode, language, product?.description, product?.title, reviewSource]);
 
   useLayoutEffect(() => {
     if (location.hash === '#reviews') document.getElementById('reviews')?.scrollIntoView({ block: 'start' });
@@ -175,6 +178,9 @@ const ProductDetailsPage = () => {
   }
 
   const productImages = isApiMode && product.images?.length ? product.images : catalogGallery(product);
+  const localize = text => activeTranslation?.texts.get(text) ?? localizeCatalog(text, language);
+  const title = localize(product.title);
+  const description = localize(product.description);
 
   return (
     <div className={styles.productDetailsPage}>
@@ -188,18 +194,18 @@ const ProductDetailsPage = () => {
       
       <div className={styles.productContent}>
         <div className={styles.productGallery}>
-          <ImageCarousel images={productImages} title={product.title} />
+          <ImageCarousel images={productImages} title={title} />
         </div>
         
         <div className={styles.productInfo}>
-          <h1>{product.title}</h1>
-          <p className={styles.productCategory}>{product.category}</p>
+          <h1>{title}</h1>
+          <p className={styles.productCategory}>{t('categories.' + product.category, { defaultValue: product.category })}</p>
           <div className={styles.rating}>
             {'★'.repeat(Math.floor(product.rating || 0))}
             {'☆'.repeat(5 - Math.floor(product.rating || 0))}
             <span className={styles.ratingValue}>({product.rating || 0})</span>
           </div>
-          <p className={styles.productDescription}>{activeTranslation?.description ?? product.description}</p>
+          <p className={styles.productDescription}>{description}</p>
           <div className={styles.priceContainer}>
             {showDiscount ? (
               <>
@@ -242,7 +248,7 @@ const ProductDetailsPage = () => {
         <section id="reviews" aria-label={t('product.reviews')}>
           <Reviews reviews={[
             ...(productReviews?.id === id && productReviews.reviewSource === reviewSource ? productReviews.reviews : []),
-            ...(imported ?? []).map((review, index) => ({ ...review, comment: activeTranslation?.comments[index] ?? review.comment })),
+            ...(imported ?? []).map(review => ({ ...review, comment: localize(review.comment) })),
           ]} />
         </section>
       </div>

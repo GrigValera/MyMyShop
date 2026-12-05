@@ -1,29 +1,49 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../shared/ui';
+import ProductImage from '../../features/products/components/ProductImage';
+import { localizeCatalog } from '../../features/products/data/localizeCatalog';
+import { orderItemImage } from '../../features/orders/model/orderPresentation';
 import { customerTool } from '../../features/account/api/customerTools';
 import { minimumPasswordLength } from '../../../server/auth/passwordPolicy';
 import AccountPlaceholder from './AccountPlaceholder';
 import styles from './AccountPage.module.css';
 
 function ReviewCard({ item, busy, feedback, submit }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [rating, setRating] = useState(item.rating ?? 0);
+  const [preview, setPreview] = useState(null);
   const [editing, setEditing] = useState(!item.rating);
   const collapsed = feedback === 'saved' || !editing;
+  const displayedRating = preview ?? rating;
+  const photo = orderItemImage({ productId: item.id, imageSnapshot: item.image });
+  const product = /^(demo|api):([0-9]+)$/.exec(item.id);
+  const productPath = product && `/product/${product[2]}${product[1] === 'api' ? '?source=api' : ''}`;
+  const title = localizeCatalog(item.title, i18n.resolvedLanguage);
   return <article className={styles.toolsForm}>
-    <h2>{item.title}</h2>
+    <div className={styles.reviewProduct}>
+      <ProductImage src={photo} alt="" className={styles.reviewImage} width={64} height={64} loading="eager" />
+      <h2>{productPath ? <Link to={productPath}>{title}</Link> : title}</h2>
+    </div>
     {collapsed ? <>
-      <p role="status">{t('account.tools.reviewSent')}</p>
-      <Button type="button" variant="secondary" onClick={() => { setEditing(true); submit(null); }}>{t('account.tools.editReview')}</Button>
-    </> : <form onSubmit={event => submit(event)}>
+      <div className={styles.savedReview}>
+        <span className={styles.savedRating}>
+          <span aria-hidden="true">{'★'.repeat(item.rating)}{'☆'.repeat(5 - item.rating)}</span>
+          {' '}{t('account.tools.ratingCount', { value: item.rating })}
+        </span>
+        <p role="status">{t('account.tools.reviewSent')}</p>
+      </div>
+      <Button type="button" variant="secondary" onClick={() => { setPreview(null); setEditing(true); submit(null); }}>{t('account.tools.editReview')}</Button>
+    </> : <form className={styles.reviewForm} onSubmit={event => submit(event)}>
       <fieldset className={styles.rating}>
         <legend>{t('account.tools.rating')}</legend>
-        <div className={styles.ratingOptions}>
-          {[1, 2, 3, 4, 5].map(value => <label className={styles.ratingOption} key={value}>
+        <div className={styles.ratingOptions} onPointerLeave={() => setPreview(null)}>
+          {[1, 2, 3, 4, 5].map(value => <label className={styles.ratingOption} key={value}
+            onPointerEnter={event => { if (event.pointerType === 'mouse') setPreview(value); }}>
             <input type="radio" name="rating" value={value} checked={value === rating} onChange={() => setRating(value)} aria-label={t('account.tools.ratingValue', { value })} />
-            <span aria-hidden="true" data-filled={value <= rating}>{value <= rating ? '★' : '☆'}</span>
+            <span aria-hidden="true" data-filled={value <= displayedRating}>{value <= displayedRating ? '★' : '☆'}</span>
           </label>)}
           <span aria-live="polite">{t('account.tools.ratingCount', { value: rating })}</span>
         </div>

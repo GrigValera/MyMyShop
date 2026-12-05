@@ -159,7 +159,6 @@
 
 .productCategory {
   color: var(--text-secondary);
-  text-transform: capitalize;
 }
 
 .rating {
