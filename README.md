@@ -108,7 +108,7 @@ checkout-каталог может передавать поле `image` с от
 
 В настройках сервиса используйте сборку `npm run build`, запуск `npm run server:railway` и проверку готовности `/api/v1/ready`. Подключите том к сервису магазина по пути `/data`. Railway выставит `RAILWAY_VOLUME_MOUNT_PATH` при запуске. Команда применит миграции на томе и откроет магазин из `dist`. По умолчанию база хранится в `/data/store.sqlite`. Без известного тома или при указании пути базы вне тома запуск остановится.
 
-Для отдельного адреса укажите HTTPS origin в `PUBLIC_ORIGIN`, без конечного слэша. Оставьте `STOREFRONT_MOUNT_PATH` пустым для размещения в корне. Загрузите согласованный JSON каталога в том и задайте `CHECKOUT_CATALOG_PATH=/data/checkout.json`. Для портфельного контура без списаний задайте `APP_ENV=demo`, `ENABLE_CUSTOMER_SIGN_IN=true`, `ENABLE_CUSTOMER_ORDERS=true`, `ENABLE_SANDBOX_PAYMENT=true` и `REVIEW_ORDERS_ONLY=true`. При проверке писем покупателям настройте серверные `CUSTOMER_EMAIL_FROM` и `CUSTOMER_MAIL_API_KEY`.
+Для отдельного адреса укажите HTTPS origin в `PUBLIC_ORIGIN`, без конечного слэша. Оставьте `STOREFRONT_MOUNT_PATH` пустым для размещения в корне. Для портфельного контура без списаний задайте `APP_ENV=demo`, `ENABLE_CUSTOMER_SIGN_IN=true`, `ENABLE_CUSTOMER_ORDERS=true`, `ENABLE_SANDBOX_PAYMENT=true`, `REVIEW_ORDERS_ONLY=true` и `CHECKOUT_CATALOG_PATH=/data/checkout.json`. При первом старте с пустым томом сервер скопирует портфельный каталог в этот файл. Существующий файл сохраняется при следующих запусках. Для других режимов загрузите согласованный каталог на том отдельно. При проверке писем покупателям настройте серверные `CUSTOMER_EMAIL_FROM` и `CUSTOMER_MAIL_API_KEY`.
 
 
 ## Серверная демо-сессия (SHOP-AUTH-SESSION-02)

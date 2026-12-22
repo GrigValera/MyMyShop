@@ -1,4 +1,4 @@
-import { statSync } from 'node:fs';
+import { constants, copyFileSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from './config.js';
 import { openDatabase } from './db/connection.js';
@@ -21,6 +21,15 @@ try {
     throw new Error('Set CHECKOUT_CATALOG_PATH before enabling customer orders.');
   }
   const config = loadConfig(env);
+  const volumeCatalog = path.join(directory, 'checkout.json');
+  if (config.appEnv === 'demo' && config.reviewOrdersOnly && config.checkoutCatalogPath === volumeCatalog && !existsSync(volumeCatalog)) {
+    const seed = new URL('./checkout/portfolio-catalog.json', import.meta.url);
+    try {
+      copyFileSync(seed, volumeCatalog, constants.COPYFILE_EXCL);
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+    }
+  }
   const db = openDatabase(config.databasePath);
   try {
     applyMigrations(db);
